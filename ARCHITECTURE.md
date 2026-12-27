@@ -51,7 +51,15 @@ SQLAlchemy 2 + Alembic ──► SQLite (agentmesh.db, PRAGMA foreign_keys=ON)
 
 ## Deferred to Later Phases
 
-- 3-agent orchestration (Phase 4), output verification (Phase 5), Bayesian trust/reputation scoring (Phase 6), fake-review/bad-work attack harnesses (Phase 7), and rich UI dashboards (Phase 8).
+- Output verification & bad-work scoring (Phase 5), Bayesian trust/reputation scoring (Phase 6), mandatory attack suite & self-healing (Phase 7), and detailed frontend UI (Phase 8).
+
+## Autonomous Multi-Agent Orchestration (Phase 4 — `backend/app/modules/orchestration/`)
+
+- **Persistence (`0004_phase4_orchestration`):** `workflows`, `workflow_tasks`, `task_results` (`UNIQUE task_id` prevents duplicate submissions atomically), and `execution_events`.
+- **DAG Scheduler (`dag.py`):** Kahn's algorithm produces topological execution waves, detects cycles (`dag_cycle_detected`) and unknown dependencies, and runs independent tasks concurrently via `asyncio.gather` with `asyncio.wait_for` per-task timeouts.
+- **Invoice Reconciliation (`invoice_domain.py`):** Three roles (`normalization`, `reconciliation`, `verification`) perform exact `decimal.Decimal` calculations (`ROUND_HALF_UP`) to detect price/qty/vendor/currency discrepancies, arithmetic mismatches, missing POs, and duplicate invoices. No hardcoded results.
+- **Reasoning Adapter (`adapter.py`):** Provider-neutral interface supporting optional configured LLM credentials and defaulting to explicitly labeled `deterministic_offline` execution with zero fabricated LLM output.
+- **Execution Controls & Streaming (`workflows.py`):** STAM auto-discovers distinct collaborators on `POST /api/v1/workflows/{id}/schedule`; workers accept and submit results strictly via signed Ed25519 envelopes; owner-authenticated `POST /api/v1/workflows/{id}/cancel` cancels active tasks, releases workload, and rejects late accept/result submissions; live events broadcast over `WS /api/v1/workflows/{id}/ws`.
 
 ## STAM Matching Engine (Phase 3 — `backend/app/modules/discovery/`)
 

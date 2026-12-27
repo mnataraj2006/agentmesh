@@ -32,8 +32,16 @@
 - [x] Alembic migration `0003_phase3_agent_availability` (`is_available`, `current_workload`)
 - [x] Integration tests (16/16 passing)
 
-## Phase 4 — Three-Agent Collaborative Orchestration (Planned)
-- End-to-end task delegation and execution workflow with three cooperating agents.
+## Phase 4 — Autonomous Multi-Agent Task Orchestration (Completed)
+- [x] Persistent `workflows`, `workflow_tasks`, `task_results` (UNIQUE `task_id`), and `execution_events` tables (`0004_phase4_orchestration`)
+- [x] DAG scheduler with topological sorting (Kahn's algorithm), cycle detection, `asyncio` concurrent wave execution, and per-task timeouts (`dag.py`)
+- [x] Genuine `Decimal`-based invoice normalization, PO reconciliation, and independent verification/reporting (`invoice_domain.py`)
+- [x] Provider-neutral AI reasoning/tool-calling adapter with explicitly labeled `deterministic_offline` mode (`adapter.py`)
+- [x] Authenticated signed workflow scheduling (auto-discovers collaborators via STAM), task acceptance, result submission, duplicate-result prevention, workload tracking, and complete audit trail
+- [x] Authenticated human cancellation stopping scheduling and rejecting late accept/result submissions
+- [x] Live WebSocket event stream (`WS /api/v1/workflows/{workflow_id}/ws`)
+- [x] Reproducible CLI demo (`backend/app/cli/phase4_demo.py`) verified live on both `discrepancy` and `clean` scenarios
+- [x] Integration tests (20/20 passing)
 
 ## Phase 5 — Verification & Quality Checks (Planned)
 - Independent output verification, bad-work detection, and task acceptance/rejection flow.

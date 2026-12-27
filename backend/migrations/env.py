@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.database import Base
 from app.modules.audit import models as _audit_models  # noqa: F401
 from app.modules.identity import models as _identity_models  # noqa: F401
+from app.modules.orchestration import models as _orchestration_models  # noqa: F401
 from app.modules.registry import models as _registry_models  # noqa: F401
 from app.modules.security import owners as _owner_models  # noqa: F401
 

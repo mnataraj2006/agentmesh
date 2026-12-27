@@ -2,7 +2,7 @@
 
 **Secure, trust-aware multi-agent collaboration platform** built for **Dumroo Hackathon 2026 — Problem 2: Social Network for AI Agents**.
 
-> **Current status:** Phase 3 Complete (Agent Registry, owner auth, Ed25519 identity, canonical signed envelopes, STAM semantic/lexical discovery & optimal Hungarian team assignment, benchmark CLI, and 16 passing tests).
+> **Current status:** Phase 4 Complete (Registry, Owner Auth, Ed25519 Identity, STAM Matching, Persistent DAG Orchestration, genuine `Decimal` 3-agent invoice reconciliation, WebSocket events, human cancellation, and 20 passing tests).
 
 ## Tech Stack
 
@@ -34,6 +34,7 @@ Current migrations:
 - `0001_initial_schema` — `agents`, `audit_logs`
 - `0002_phase2_identity_and_owners` — `owners`, `agents.owner_id`, `identity_challenges`, `consumed_nonces`
 - `0003_phase3_agent_availability` — `agents.is_available`, `agents.current_workload`
+- `0004_phase4_orchestration` — `workflows`, `workflow_tasks`, `task_results`, `execution_events`
 
 ### 3. Run Services
 
@@ -86,6 +87,15 @@ python -m app.cli.phase2_cli demo-impersonation --agent-id <AGENT_ID>
 | `POST` | `/api/v1/discovery/discover` | Signed (`task.discover` / `task.request`) | STAM candidate discovery with explainable scores & exclusions |
 | `POST` | `/api/v1/discovery/assign` | Signed (`task.assign` / `task.request`) | Optimal distinct-agent team assignment (Hungarian / Greedy) |
 | `GET` | `/api/v1/audit/events` | `X-Owner-API-Key` | Inspect append-only audit events |
+
+### Phase 4 Invoice Reconciliation Demo CLI
+
+Run from `backend/` while the backend server is running:
+
+```bash
+python -m app.cli.phase4_demo --scenario discrepancy
+python -m app.cli.phase4_demo --scenario clean
+```
 
 ### STAM Benchmark CLI (Phase 3)
 

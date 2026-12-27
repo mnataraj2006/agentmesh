@@ -53,3 +53,18 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 ### What Was Changed or Rejected
 - Did not install `sentence-transformers`/PyTorch or download Hugging Face weights at runtime, keeping Phase 3 fast, offline-safe, and reproducible while labeling the active fallback explicitly.
 - Did not fabricate historical trust scores; all eligible agents receive documented neutral trust `0.5` until Phase 5/6.
+
+## Phase 4 — Autonomous Multi-Agent Task Orchestration (2026-12-27)
+
+### What AI Was Used For
+- Designing and implementing persistent `workflows`, `workflow_tasks`, `task_results`, and `execution_events` tables and migration `0004_phase4_orchestration`.
+- Building the Kahn topological DAG scheduler with cycle detection, `asyncio` wave concurrency, and timeouts (`dag.py`).
+- Implementing genuine `Decimal` invoice normalization, PO reconciliation, and independent verification (`invoice_domain.py`), plus the provider-neutral `ReasoningAdapter` (`adapter.py`).
+- Implementing signed-message workflow scheduling (via STAM auto-discovery), task acceptance, result submission with atomic duplicate prevention, workload tracking, human cancellation, and WebSocket event streaming (`service.py`, `events.py`, `workflows.py`).
+- Writing `phase4_demo.py` and integration tests (`tests/test_phase4_orchestration.py`).
+
+### What It Got Wrong / Needed Adjustment
+- The first version of `phase4_demo.py` kept newly generated worker private keys only in an in-memory dict, which caused a `KeyError` on a second live run when STAM legitimately auto-discovered a previously registered worker from the first run instead of the newly created one. Updated `phase4_demo.py` to persist and load worker keys from the gitignored `.agent_keys/` directory.
+
+### What Was Changed or Rejected
+- Kept LLM execution strictly optional and explicitly labeled offline execution as `deterministic_offline` rather than fabricating LLM prose.

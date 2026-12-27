@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     stam_weight_availability: float = 0.15
     stam_weight_workload: float = 0.10
 
+    # Phase 4: Orchestration & optional LLM reasoning adapter
+    orchestration_default_task_timeout_seconds: float = 60.0
+    orchestration_task_workload_delta: float = 0.25
+    llm_provider: str = "none"
+    llm_model: str = ""
+    llm_api_key: str = ""
+    llm_base_url: str = ""
+
     @field_validator("log_level")
     @classmethod
     def normalize_log_level(cls, value: str) -> str:
