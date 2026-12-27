@@ -82,8 +82,8 @@ export function NetworkOverview() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <div className="flex min-h-0 flex-col gap-4 lg:h-full">
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-[18px] font-semibold tracking-tight text-[#0B1220]">
           Network Overview
         </h1>
@@ -97,7 +97,7 @@ export function NetworkOverview() {
       </div>
 
       {/* Unified Horizontal Metrics Strip */}
-      <div className="grid grid-cols-2 divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <div className="grid shrink-0 grid-cols-2 divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="px-5 py-3.5">
           <div className="text-[11px] font-medium text-[#6B7280]">Active agents</div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -172,8 +172,8 @@ export function NetworkOverview() {
       </div>
 
       {/* Signature ELK.js Interactive Topology + Event Timeline */}
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-8 2xl:col-span-9">
+      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-12">
+        <div className="flex min-h-[400px] min-w-0 flex-col xl:col-span-8 xl:min-h-0 2xl:col-span-9">
           <AgentTopology
             agents={agents}
             workflows={workflows}
@@ -182,8 +182,8 @@ export function NetworkOverview() {
           />
         </div>
 
-        <section className="flex flex-col border border-[#E5E7EB] bg-white xl:col-span-4 2xl:col-span-3">
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5">
+        <section className="flex min-h-[260px] min-w-0 flex-col border border-[#E5E7EB] bg-white xl:col-span-4 xl:min-h-0 2xl:col-span-3">
+          <div className="flex shrink-0 items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5">
             <h2 className="text-[12.5px] font-semibold text-[#0B1220]">
               Event Timeline
             </h2>
@@ -194,7 +194,7 @@ export function NetworkOverview() {
             )}
           </div>
 
-          <div className="max-h-[580px] flex-1 overflow-auto px-4 py-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {!isAuthenticated ? (
               <div className="py-12 text-center text-[12px] text-[#6B7280]">
                 Connect an owner key to view audit events.

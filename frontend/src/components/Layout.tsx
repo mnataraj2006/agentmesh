@@ -46,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const isHealthy = healthQuery.data?.status === "ok" && readyQuery.data?.status === "ready";
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] text-[#0B1220] flex">
+    <div className="min-h-screen bg-[#F8F9FB] text-[#0B1220] flex lg:h-[100dvh] lg:overflow-hidden">
       <AuthModal />
 
       {sidebarOpen && (
@@ -58,7 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Understated Flat Enterprise Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-56 border-r border-[#E5E7EB] bg-white flex flex-col transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-56 border-r border-[#E5E7EB] bg-white flex flex-col transition-transform lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -142,7 +142,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-5">
           <div className="flex items-center gap-3">
             <button
@@ -201,7 +201,9 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         </header>
 
-        <main className="flex-1 p-5">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto p-4 lg:overflow-hidden lg:p-5">
+          {children}
+        </main>
       </div>
     </div>
   );
