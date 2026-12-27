@@ -21,8 +21,16 @@
 - [x] Integration tests covering auth, forged signatures, replay, expired challenges/messages, permissions, deactivation, and audit logs
 - [x] Inspected pytest warnings (fixed Starlette 422 constant; documented `httpx2` notice)
 
-## Phase 3 — Autonomous Discovery (Planned)
-- Capability-based and permission-aware partner discovery endpoints and ranking.
+## Phase 3 — STAM: Secure Trust-Aware Agent Matching (Completed)
+- [x] Structured task requirements, roles, required capabilities, permissions, and thresholds
+- [x] Semantic capability matching with local Sentence Transformers support (`local_files_only=True`) and explicitly labeled offline `lexical_cosine_fallback`
+- [x] Hard eligibility filtering before scoring (deactivated, unavailable, missing public key, missing permissions, excluded IDs, thresholds)
+- [x] Configurable weighted suitability scoring (capability, neutral trust `0.5`, availability, workload) with deterministic tie-breaking
+- [x] Optimal distinct-agent team assignment via `scipy.optimize.linear_sum_assignment` + infeasible reporting (no forced matches)
+- [x] Signed-message-authenticated discovery and assignment APIs enforcing authorization at execution time (`POST /api/v1/discovery/discover`, `POST /api/v1/discovery/assign`)
+- [x] Greedy baseline and reproducible benchmark (`backend/app/cli/stam_benchmark.py`)
+- [x] Alembic migration `0003_phase3_agent_availability` (`is_available`, `current_workload`)
+- [x] Integration tests (16/16 passing)
 
 ## Phase 4 — Three-Agent Collaborative Orchestration (Planned)
 - End-to-end task delegation and execution workflow with three cooperating agents.

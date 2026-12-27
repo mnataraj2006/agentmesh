@@ -29,10 +29,12 @@ from app.modules.identity.schemas import (
 )
 from app.modules.registry.service import assert_agent_active, get_agent_or_404
 
-# Explicit allow-list of action scopes accepted on signed envelopes in Phase 2.
+# Explicit allow-list of action scopes accepted on signed envelopes.
 ALLOWED_MESSAGE_ACTIONS: frozenset[str] = frozenset(
     {
         "agent.ping",
+        "task.discover",
+        "task.assign",
         "task.request",
         "task.accept",
         "task.submit",

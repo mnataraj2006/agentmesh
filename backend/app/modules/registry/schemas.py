@@ -44,6 +44,13 @@ class AgentPublicKeyRequest(BaseModel):
     public_key_pem: str = Field(..., min_length=32, max_length=4096)
 
 
+class AgentAvailabilityUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_available: bool
+    current_workload: float = Field(..., ge=0.0, le=1.0)
+
+
 class AgentProfileResponse(BaseModel):
     id: str
     name: str
@@ -55,5 +62,7 @@ class AgentProfileResponse(BaseModel):
     public_key_pem: str | None
     key_fingerprint: str | None
     is_active: bool
+    is_available: bool
+    current_workload: float
     created_at: datetime
     updated_at: datetime

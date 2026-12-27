@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.registry.schemas import (
+    AgentAvailabilityUpdateRequest,
     AgentCapabilitiesUpdateRequest,
     AgentCreateRequest,
     AgentPermissionsUpdateRequest,
@@ -20,6 +21,7 @@ from app.modules.registry.service import (
     register_agent_public_key,
     to_agent_response,
     update_agent,
+    update_agent_availability,
     update_agent_capabilities,
     update_agent_permissions,
 )
@@ -89,6 +91,24 @@ def put_agent_public_key(
     db: Session = Depends(get_db),
 ) -> AgentProfileResponse:
     return to_agent_response(register_agent_public_key(db, owner, agent_id, req.public_key_pem))
+
+
+@router.put("/{agent_id}/availability", response_model=AgentProfileResponse)
+def put_agent_availability(
+    agent_id: str,
+    req: AgentAvailabilityUpdateRequest,
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> AgentProfileResponse:
+    return to_agent_response(
+        update_agent_availability(
+            db,
+            owner,
+            agent_id,
+            is_available=req.is_available,
+            current_workload=req.current_workload,
+        )
+    )
 
 
 @router.post("/{agent_id}/deactivate", response_model=AgentProfileResponse)

@@ -36,3 +36,20 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 ### What Was Changed or Rejected
 - Rejected storing or generating any agent private keys on the server; private keys live strictly client-side in gitignored `.agent_keys/`.
 - Restored the original eight-phase roadmap in `PROGRESS.md` as requested.
+
+## Phase 3 — STAM (Secure Trust-Aware Agent Matching) (2026-12-27)
+
+### What AI Was Used For
+- Designing and implementing structured task/role requirement schemas, hard eligibility filtering, configurable suitability scoring with documented neutral trust (`0.5`), deterministic tie-breaking, and secret-free explainability (`backend/app/modules/discovery/`).
+- Implementing `CapabilityMatcher` with local-only Sentence Transformers loading (`local_files_only=True`) and an explicitly labeled `lexical_cosine_fallback`.
+- Implementing optimal distinct-agent assignment with `scipy.optimize.linear_sum_assignment` and a sequential `greedy` baseline.
+- Adding `is_available` and `current_workload` via Alembic migration `0003_phase3_agent_availability` and owner-authenticated `PUT /api/v1/agents/{agent_id}/availability`.
+- Adding signed-message-authenticated `POST /api/v1/discovery/discover` and `POST /api/v1/discovery/assign` enforcing verification at execution time.
+- Building `backend/app/cli/stam_benchmark.py` and Phase 3 integration tests (`tests/test_phase3_stam.py`).
+
+### What It Got Wrong / Needed Adjustment
+- Initial `test_hungarian_beats_greedy_for_distinct_team_assignment` fixture gave the focused specialist (`agt_b`) a low workload (`0.2`), so the lexical matcher rewarded its higher focus score over the generalist (`agt_a`) and even Greedy succeeded. Adjusted `agt_b.current_workload=0.95` with two capabilities so Greedy truly chooses `agt_a` first and leaves `data_analyst` infeasible, proving Hungarian recovers a feasible optimal team.
+
+### What Was Changed or Rejected
+- Did not install `sentence-transformers`/PyTorch or download Hugging Face weights at runtime, keeping Phase 3 fast, offline-safe, and reproducible while labeling the active fallback explicitly.
+- Did not fabricate historical trust scores; all eligible agents receive documented neutral trust `0.5` until Phase 5/6.

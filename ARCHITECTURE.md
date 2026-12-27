@@ -51,4 +51,12 @@ SQLAlchemy 2 + Alembic ──► SQLite (agentmesh.db, PRAGMA foreign_keys=ON)
 
 ## Deferred to Later Phases
 
-- Discovery ranking (Phase 3), 3-agent orchestration (Phase 4), output verification (Phase 5), trust/reputation scoring (Phase 6), fake-review/bad-work attack harnesses (Phase 7), and rich UI dashboards (Phase 8).
+- 3-agent orchestration (Phase 4), output verification (Phase 5), Bayesian trust/reputation scoring (Phase 6), fake-review/bad-work attack harnesses (Phase 7), and rich UI dashboards (Phase 8).
+
+## STAM Matching Engine (Phase 3 — `backend/app/modules/discovery/`)
+
+- **Matcher (`matcher.py`):** Attempts local `SentenceTransformer(..., local_files_only=True)` when installed and cached; never blocks on remote downloads. Otherwise uses an explicitly labeled offline `lexical_cosine_fallback` combining whole-set cosine similarity (35%) and mean best-match requirement coverage (65%).
+- **Eligibility Filtering:** Hard-filters deactivated, unavailable, explicitly excluded, missing-key, missing-permission, and below-threshold agents **before** scoring, returning secret-free `ExclusionRecord`s.
+- **Suitability Scoring:** Configurable normalized weights (default: capability `0.50`, trust `0.25`, availability `0.15`, workload headroom `0.10`). Uses documented neutral trust (`0.5`, `trust_source="neutral_phase3_placeholder"`) until Phase 5/6 reputation scoring exists.
+- **Team Assignment:** `scipy.optimize.linear_sum_assignment` solves optimal distinct-agent assignment with deterministic tie-breaking (`-suitability, -capability, workload, agent_id`) and sentinel `INFEASIBLE_COST=1e6`. Reports `feasible=False` with `unfilled_roles` instead of forcing ineligible matches. Includes a sequential `greedy` baseline for benchmarking.
+- **Execution-Time Auth:** `POST /api/v1/discovery/discover` and `POST /api/v1/discovery/assign` invoke `verify_signed_message(db, envelope)` directly inside the endpoint handler before running discovery/assignment, enforcing Ed25519 signature, freshness, action scope, permissions, and atomic nonce consumption.

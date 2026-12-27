@@ -2,7 +2,7 @@
 
 **Secure, trust-aware multi-agent collaboration platform** built for **Dumroo Hackathon 2026 — Problem 2: Social Network for AI Agents**.
 
-> **Current status:** Phase 2 Complete (Agent Registry, operator-provisioned owner authentication, client-side Ed25519 identity, challenge-response, canonical signed message envelopes, atomic replay protection, audit trail, reproducible CLI, and 12 passing tests).
+> **Current status:** Phase 3 Complete (Agent Registry, owner auth, Ed25519 identity, canonical signed envelopes, STAM semantic/lexical discovery & optimal Hungarian team assignment, benchmark CLI, and 16 passing tests).
 
 ## Tech Stack
 
@@ -33,6 +33,7 @@ cd ..
 Current migrations:
 - `0001_initial_schema` — `agents`, `audit_logs`
 - `0002_phase2_identity_and_owners` — `owners`, `agents.owner_id`, `identity_challenges`, `consumed_nonces`
+- `0003_phase3_agent_availability` — `agents.is_available`, `agents.current_workload`
 
 ### 3. Run Services
 
@@ -77,11 +78,22 @@ python -m app.cli.phase2_cli demo-impersonation --agent-id <AGENT_ID>
 | `PUT` | `/api/v1/agents/{agent_id}/capabilities` | Owner | Update capabilities |
 | `PUT` | `/api/v1/agents/{agent_id}/permissions` | Owner | Update allowed action permissions |
 | `PUT` | `/api/v1/agents/{agent_id}/public-key` | Owner | Register/rotate Ed25519 public key |
+| `PUT` | `/api/v1/agents/{agent_id}/availability` | Owner | Update availability and normalized workload `[0, 1]` |
 | `POST` | `/api/v1/agents/{agent_id}/deactivate` | Owner | Deactivate agent |
 | `POST` | `/api/v1/identity/challenges` | Public | Issue single-use expiring Ed25519 challenge |
 | `POST` | `/api/v1/identity/verify` | Signed | Verify Ed25519 challenge-response (atomic consume) |
 | `POST` | `/api/v1/identity/messages/verify` | Signed | Verify canonical signed message envelope (atomic nonce consume) |
+| `POST` | `/api/v1/discovery/discover` | Signed (`task.discover` / `task.request`) | STAM candidate discovery with explainable scores & exclusions |
+| `POST` | `/api/v1/discovery/assign` | Signed (`task.assign` / `task.request`) | Optimal distinct-agent team assignment (Hungarian / Greedy) |
 | `GET` | `/api/v1/audit/events` | `X-Owner-API-Key` | Inspect append-only audit events |
+
+### STAM Benchmark CLI (Phase 3)
+
+Run from `backend/`:
+
+```bash
+python -m app.cli.stam_benchmark --trials 100 --agents 20 --roles 4 --seed 42
+```
 
 ### 6. Run Tests
 

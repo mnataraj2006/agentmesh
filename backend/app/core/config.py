@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     message_max_age_seconds: int = 300
     message_max_future_skew_seconds: int = 30
 
+    # Phase 3: STAM (Secure Trust-Aware Agent Matching) settings
+    stam_use_sentence_transformers: bool = True
+    stam_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    stam_neutral_trust_score: float = 0.5
+    stam_weight_capability: float = 0.50
+    stam_weight_trust: float = 0.25
+    stam_weight_availability: float = 0.15
+    stam_weight_workload: float = 0.10
+
     @field_validator("log_level")
     @classmethod
     def normalize_log_level(cls, value: str) -> str:

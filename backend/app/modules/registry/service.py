@@ -42,6 +42,8 @@ def to_agent_response(agent: AgentProfile) -> AgentProfileResponse:
         public_key_pem=agent.public_key_pem,
         key_fingerprint=fingerprint,
         is_active=agent.is_active,
+        is_available=agent.is_available,
+        current_workload=agent.current_workload,
         created_at=agent.created_at,
         updated_at=agent.updated_at,
     )
@@ -258,6 +260,37 @@ def register_agent_public_key(
         target_id=agent.id,
         reason="Owner registered Ed25519 public key for agent",
         metadata={"key_fingerprint": fingerprint},
+        commit=False,
+    )
+    db.commit()
+    db.refresh(agent)
+    return agent
+
+
+def update_agent_availability(
+    db: Session,
+    owner: OwnerAccount,
+    agent_id: str,
+    *,
+    is_available: bool,
+    current_workload: float,
+) -> AgentProfile:
+    agent = get_agent_or_404(db, agent_id)
+    assert_owner_controls_agent(db, owner, agent, action="agent.availability.update")
+    assert_agent_active(db, agent, actor_id=owner.id, action="agent.availability.update")
+
+    agent.is_available = is_available
+    agent.current_workload = round(min(max(current_workload, 0.0), 1.0), 4)
+    record_audit_event(
+        db,
+        actor_id=owner.id,
+        event_type="agent.availability_updated",
+        target_id=agent.id,
+        reason="Owner updated agent availability and workload",
+        metadata={
+            "is_available": agent.is_available,
+            "current_workload": agent.current_workload,
+        },
         commit=False,
     )
     db.commit()

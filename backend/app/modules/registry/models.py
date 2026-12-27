@@ -28,6 +28,8 @@ class AgentProfile(Base):
     permissions_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     public_key_pem: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    current_workload: Mapped[float] = mapped_column(nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now
     )
