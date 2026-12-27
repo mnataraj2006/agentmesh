@@ -1,0 +1,59 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    """Typed runtime configuration for AgentMesh backend."""
+
+    model_config = SettingsConfigDict(
+        env_file=str(REPO_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    app_name: str = "AgentMesh"
+    app_env: str = "development"
+    app_version: str = "0.1.0"
+    debug: bool = True
+    api_v1_prefix: str = "/api/v1"
+
+    backend_host: str = "127.0.0.1"
+    backend_port: int = 8000
+
+    database_url: str = "sqlite:///./agentmesh.db"
+    database_echo: bool = False
+
+    log_level: str = "INFO"
+    log_format: str = "json"
+
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    secret_key: str = "change-me-local-dev-only"
+
+    # Phase 2: Identity & signed envelope settings
+    challenge_ttl_seconds: int = 120
+    message_max_age_seconds: int = 300
+    message_max_future_skew_seconds: int = 30
+
+    @field_validator("log_level")
+    @classmethod
+    def normalize_log_level(cls, value: str) -> str:
+        return value.upper()
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings instance."""
+    return Settings()

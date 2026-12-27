@@ -1,0 +1,40 @@
+# AgentMesh Progress Log — Eight-Phase Roadmap
+
+## Phase 1 — Foundation & Monorepo Setup (Completed)
+- [x] Modular monorepo layout (`backend/`, `frontend/`, `tests/`, `docs/`)
+- [x] Environment configuration (`.env.example`, `.gitignore`, Pydantic Settings)
+- [x] SQLAlchemy 2 + SQLite database and Alembic migrations (`0001_initial_schema`)
+- [x] Foundation modules: `registry`, `identity`, `discovery`, `trust`, `orchestration`, `verification`, `security`, `audit`
+- [x] Health checks (`/api/v1/health`, `/api/v1/health/ready`), centralized error handling, structured JSON logging
+- [x] Minimal React + TypeScript + Vite + Tailwind CSS v4 frontend connected to backend
+- [x] Documentation (`README.md`, `ARCHITECTURE.md`, `AI_LOG.md`, `PROGRESS.md`) and smoke tests
+
+## Phase 2 — Agent Registry, Owner Auth & Cryptographic Identity (Completed)
+- [x] Operator-provisioned owner accounts (`owners` table) with PBKDF2-HMAC-SHA256 API key hashing (`X-Owner-API-Key`)
+- [x] Agent registration, retrieval, updates, deactivation, capability/permission management bound strictly to authenticated owner
+- [x] Agent-side Ed25519 key generation client (`backend/app/clients/agent_client.py`); private keys never stored on server
+- [x] Ed25519 public-key registration and single-use expiring challenge-response proof of possession
+- [x] Canonical signed message envelopes with timestamp, action scope, permission enforcement, and atomic nonce replay prevention
+- [x] Real append-only audit events (`audit_logs`) and authenticated `GET /api/v1/audit/events`
+- [x] Alembic migration `0002_phase2_identity_and_owners`
+- [x] Reproducible CLI (`backend/app/cli/phase2_cli.py`) for owner provisioning, 3 demo agents, and impersonation demo
+- [x] Integration tests covering auth, forged signatures, replay, expired challenges/messages, permissions, deactivation, and audit logs
+- [x] Inspected pytest warnings (fixed Starlette 422 constant; documented `httpx2` notice)
+
+## Phase 3 — Autonomous Discovery (Planned)
+- Capability-based and permission-aware partner discovery endpoints and ranking.
+
+## Phase 4 — Three-Agent Collaborative Orchestration (Planned)
+- End-to-end task delegation and execution workflow with three cooperating agents.
+
+## Phase 5 — Verification & Quality Checks (Planned)
+- Independent output verification, bad-work detection, and task acceptance/rejection flow.
+
+## Phase 6 — Trust & Reputation Engine (Planned)
+- Reputation scoring, decay, and anti-gaming / Sybil / fake-review resistance.
+
+## Phase 7 — Security Hardening & Attack Simulations (Planned)
+- Complete runnable attack suite: Impersonation, Fake Reviews, and Bad Work, plus human kill-switch.
+
+## Phase 8 — Dashboard UI, Demo & Final Submission (Planned)
+- Interactive UI for profiles, task timeline, trust scores, audit viewer, attack demos, and final hackathon submission package.
