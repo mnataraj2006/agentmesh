@@ -136,6 +136,24 @@ python -m app.cli.phase4_demo --scenario discrepancy
 python -m app.cli.phase4_demo --scenario clean
 ```
 
+### STAM Semantic Matching (`sentence-transformers/all-MiniLM-L6-v2`)
+
+STAM (`backend/app/modules/discovery/matcher.py`) uses a locally cached `sentence-transformers/all-MiniLM-L6-v2` model (384-dim normalized embeddings, `local_files_only=True` at runtime so discovery never blocks on network downloads). Repeated capability strings are encoded once via bounded in-memory caching and per-role `similarity_batch(...)` batching. When `sentence-transformers` or the local cache is unavailable, it falls back honestly to `lexical_cosine_fallback`.
+
+Install and pre-cache locally (CPU PyTorch recommended for dev):
+```powershell
+pip install --index-url https://download.pytorch.org/whl/cpu torch
+pip install sentence-transformers>=3.0.0
+$env:HF_HUB_DISABLE_XET = "1"
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+```
+
+Actual labeled synthetic paraphrase benchmark (14 pairs, threshold `0.35`, Hungarian 3-role assignment):
+| Backend | Pair Accuracy | Pos / Neg Mean Sim | Separation Gap | 3-Role Hungarian Suitability | Cold Latency | Warm (Cached) Latency |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sentence_transformers` | `78.57%` (`11/14`) | `0.4313` / `0.1156` | `+0.3156` | `1.1115` | `361.74 ms` | `0.46 ms` |
+| `lexical_cosine_fallback` | `42.86%` (`6/14`) | `0.0000` / `0.0000` | `0.0000` | `0.0000` | `2.46 ms` | `2.61 ms` |
+
 ### STAM Benchmark CLI (Phase 3)
 
 Run from `backend/`:

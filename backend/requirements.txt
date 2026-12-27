@@ -10,3 +10,7 @@ numpy>=2.0.0,<3.0.0
 scipy>=1.14.0,<2.0.0
 pytest>=8.3.0,<9.0.0
 httpx>=0.28.0,<1.0.0
+
+# Optional local semantic matching for STAM (CPU PyTorch recommended for dev):
+# pip install --index-url https://download.pytorch.org/whl/cpu torch
+# pip install sentence-transformers>=3.0.0

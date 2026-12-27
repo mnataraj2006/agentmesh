@@ -53,8 +53,24 @@ def lexical_cosine_similarity(query_text: str, candidate_text: str) -> float:
     return max(0.0, min(1.0, dot / (q_norm * c_norm)))
 
 
+def _humanize_capability_text(items: list[str], extra: str | None = None) -> str:
+    """Convert snake_case/camelCase/kebab capability tags into natural text for embeddings."""
+    parts: list[str] = []
+    for item in items:
+        expanded = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", item)
+        expanded = expanded.replace("_", " ").replace("-", " ").replace(".", " ")
+        cleaned = " ".join(expanded.split()).strip()
+        if cleaned:
+            parts.append(cleaned)
+    if extra and extra.strip():
+        parts.append(" ".join(extra.strip().split()))
+    return ", ".join(parts)
+
+
 class CapabilityMatcher:
     """Computes semantic capability relevance in [0.0, 1.0] without network blocking."""
+
+    _MAX_CACHE_SIZE = 2048
 
     def __init__(
         self,
@@ -64,6 +80,9 @@ class CapabilityMatcher:
     ) -> None:
         self.model_name = model_name
         self._model: Any = None
+        self._embedding_cache: dict[str, Any] = {}
+        self._cache_hits = 0
+        self._cache_misses = 0
         self.backend = "lexical_cosine_fallback"
         self.note = (
             "Offline lexical cosine fallback active (sentence-transformers not installed "
@@ -90,22 +109,68 @@ class CapabilityMatcher:
             self._model = None
             self.backend = "lexical_cosine_fallback"
 
-    def similarity(self, required_capabilities: list[str], agent_capabilities: list[str], description: str | None = None) -> float:
+    def clear_cache(self) -> None:
+        """Clear cached sentence embeddings (useful for cold vs warm benchmarking)."""
+        self._embedding_cache.clear()
+        self._cache_hits = 0
+        self._cache_misses = 0
+
+    @property
+    def cache_stats(self) -> dict[str, int]:
+        return {
+            "entries": len(self._embedding_cache),
+            "hits": self._cache_hits,
+            "misses": self._cache_misses,
+        }
+
+    def batch_encode(self, texts: list[str]) -> list[Any]:
+        """Encode texts using batching + in-memory cache so repeated strings encode once."""
+        if self._model is None or not texts:
+            return []
+
+        missing_unique: list[str] = []
+        seen_missing: set[str] = set()
+        for t in texts:
+            if t in self._embedding_cache:
+                self._cache_hits += 1
+            else:
+                self._cache_misses += 1
+                if t not in seen_missing:
+                    seen_missing.add(t)
+                    missing_unique.append(t)
+
+        if missing_unique:
+            encoded = self._model.encode(missing_unique, normalize_embeddings=True)
+            if len(self._embedding_cache) + len(missing_unique) > self._MAX_CACHE_SIZE:
+                self._embedding_cache.clear()
+            for txt, vec in zip(missing_unique, encoded):
+                self._embedding_cache[txt] = vec
+
+        return [self._embedding_cache[t] for t in texts]
+
+    def similarity(
+        self,
+        required_capabilities: list[str],
+        agent_capabilities: list[str],
+        description: str | None = None,
+    ) -> float:
         """Return capability similarity score in [0.0, 1.0]."""
         if not required_capabilities or not agent_capabilities:
             return 0.0
+
+        if self._model is not None:
+            import numpy as np
+
+            req_text = _humanize_capability_text(required_capabilities, description)
+            agent_text = _humanize_capability_text(agent_capabilities)
+            vecs = self.batch_encode([req_text, agent_text])
+            score = float(np.dot(vecs[0], vecs[1]))
+            return round(max(0.0, min(1.0, score)), 6)
 
         req_text = " ".join(required_capabilities)
         if description:
             req_text = f"{req_text} {description}"
         agent_text = " ".join(agent_capabilities)
-
-        if self._model is not None:
-            import numpy as np
-
-            embeddings = self._model.encode([req_text, agent_text], normalize_embeddings=True)
-            score = float(np.dot(embeddings[0], embeddings[1]))
-            return round(max(0.0, min(1.0, score)), 6)
 
         # Combine whole-set cosine similarity with average best-match per required capability
         # so multi-capability roles reward balanced coverage.
@@ -117,6 +182,39 @@ class CapabilityMatcher:
         joint_score = lexical_cosine_similarity(req_text, agent_text)
         combined = 0.65 * coverage_score + 0.35 * joint_score
         return round(max(0.0, min(1.0, combined)), 6)
+
+    def similarity_batch(
+        self,
+        required_capabilities: list[str],
+        agents_capabilities: list[list[str]],
+        description: str | None = None,
+    ) -> list[float]:
+        """Batch-score one role requirement against many agents in a single model forward pass."""
+        if not agents_capabilities:
+            return []
+        if not required_capabilities:
+            return [0.0] * len(agents_capabilities)
+
+        if self._model is not None:
+            import numpy as np
+
+            req_text = _humanize_capability_text(required_capabilities, description)
+            agent_texts = [_humanize_capability_text(caps) for caps in agents_capabilities]
+            vecs = self.batch_encode([req_text, *agent_texts])
+            req_vec = vecs[0]
+            scores: list[float] = []
+            for caps, ag_vec in zip(agents_capabilities, vecs[1:]):
+                if not caps:
+                    scores.append(0.0)
+                else:
+                    raw = float(np.dot(req_vec, ag_vec))
+                    scores.append(round(max(0.0, min(1.0, raw)), 6))
+            return scores
+
+        return [
+            self.similarity(required_capabilities, caps, description=description)
+            for caps in agents_capabilities
+        ]
 
 
 @lru_cache(maxsize=1)

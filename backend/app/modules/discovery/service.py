@@ -115,6 +115,7 @@ def evaluate_role_candidates(
     exclusions: list[ExclusionRecord] = []
     req_perms = set(role.required_permissions)
 
+    eligible_agents: list[CandidateSnapshot] = []
     for agent in agents:
         # --- Hard eligibility filtering BEFORE scoring ---
         if agent.id in exclude_agent_ids:
@@ -190,12 +191,16 @@ def evaluate_role_candidates(
             )
             continue
 
-        # --- Weighted suitability scoring ---
-        cap_score = matcher.similarity(
-            role.required_capabilities,
-            list(agent.capabilities),
-            description=role.description,
-        )
+        eligible_agents.append(agent)
+
+    # --- Batched semantic capability scoring (single forward pass per role) ---
+    cap_scores = matcher.similarity_batch(
+        role.required_capabilities,
+        [list(a.capabilities) for a in eligible_agents],
+        description=role.description,
+    )
+
+    for agent, cap_score in zip(eligible_agents, cap_scores):
         if cap_score < role.min_capability_score:
             exclusions.append(
                 ExclusionRecord(
