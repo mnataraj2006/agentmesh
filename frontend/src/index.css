@@ -97,3 +97,71 @@ body {
   color: #0B1220 !important;
   fill: #0B1220 !important;
 }
+.react-flow__minimap {
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;
+  background-color: #FFFFFF !important;
+}
+
+/* Meaningful event-driven motion (disabled when reduced-motion is active) */
+@keyframes am-node-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes am-ring-pulse-blue {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(29, 78, 216, 0);
+  }
+}
+
+@keyframes am-ring-pulse-red {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(185, 28, 28, 0);
+  }
+}
+
+@keyframes am-ring-pulse-amber {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(180, 83, 9, 0.30);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(180, 83, 9, 0);
+  }
+}
+
+.am-motion-enabled .am-node-enter {
+  animation: am-node-enter 260ms ease-out;
+}
+.am-motion-enabled .am-pulse-discovery {
+  animation: am-ring-pulse-blue 2.1s ease-in-out infinite;
+}
+.am-motion-enabled .am-pulse-executing {
+  animation: am-ring-pulse-blue 1.5s ease-in-out infinite;
+}
+.am-motion-enabled .am-pulse-attack {
+  animation: am-ring-pulse-red 1.3s ease-in-out 3;
+}
+.am-motion-enabled .am-pulse-reassigned {
+  animation: am-ring-pulse-amber 1.8s ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-node-enter,
+  .am-pulse-discovery,
+  .am-pulse-executing,
+  .am-pulse-attack,
+  .am-pulse-reassigned {
+    animation: none !important;
+  }
+}
