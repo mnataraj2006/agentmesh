@@ -84,3 +84,18 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 
 ### What Was Changed or Rejected
 - Enforced zero direct trust effect for peer feedback reviews (`affects_trust_directly=False`); only independently verified task outcome receipts may update `alpha`/`beta`.
+
+## Phase 6 — Security Attack Lab & Self-Healing Collaboration (2026-12-27)
+
+### What AI Was Used For
+- Building isolated attack harnesses (`backend/app/modules/security/lab.py`) and authenticated attack APIs (`backend/app/api/v1/attacks.py`) for `impersonation`, `fake_reviews`, and `bad_work`.
+- Implementing bounded automatic STAM task reassignment, stale-attempt rejection, infra-timeout handling, and recovery metrics (`backend/app/modules/orchestration/recovery.py`).
+- Replacing long-lived WebSocket `?api_key=` query auth with hashed single-use workflow-scoped tickets (`ws_tickets.py`) and adding secret redaction in `core/logging.py`.
+- Writing Alembic migration `0006_phase6_security_and_recovery`, `phase6_demo.py`, and integration tests (`tests/test_phase6_attacks_recovery.py`).
+
+### What It Got Wrong / Needed Adjustment
+1. **Leftover unique index on `task_results.task_id`:** Migration `0006` initially dropped `uq_task_results_task_id` without dropping the separate unique index `ix_task_results_task_id` created in `0004`, which caused `UNIQUE constraint failed: task_results.task_id` on attempt 2 in the real migrated SQLite DB (even though fresh `create_all()` tests passed). Fixed `0006` to drop & recreate `ix_task_results_task_id` as `unique=False` and verified a full `downgrade` + `upgrade` roundtrip.
+2. **Non-isolated capability tag in `fake_reviews` lab harness:** Reusing the static capability string `"lab_fake_review_norm"` caused STAM on a second run to select an earlier run's higher-trust agent instead of the newly provisioned `subject`, letting `subject` and `sybils` legally review a *different* owner's receipt. Fixed to use a unique per-run tag `f"lab_fake_review_norm_{tag}"`, after which all 3/3 attacks passed cleanly.
+
+### What Was Changed or Rejected
+- Explicitly documented honest security limitations (cross-owner collusion, single-node SQLite/in-memory WS broker, no volumetric rate limiting yet) in `ARCHITECTURE.md`.

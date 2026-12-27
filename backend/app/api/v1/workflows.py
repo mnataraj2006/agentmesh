@@ -9,6 +9,11 @@ from app.core.errors import AppError, ForbiddenError, UnauthorizedError
 from app.modules.identity.schemas import SignedMessageEnvelope
 from app.modules.identity.service import verify_signed_message
 from app.modules.orchestration.events import event_broker
+from app.modules.orchestration.recovery import (
+    get_workflow_recovery_status,
+    recover_failed_task,
+    timeout_task,
+)
 from app.modules.orchestration.schemas import (
     TaskResultSubmissionPayload,
     WorkflowCancelRequest,
@@ -26,11 +31,8 @@ from app.modules.orchestration.service import (
     schedule_workflow_via_stam,
     submit_task_result,
 )
-from app.modules.security.owners import (
-    OwnerAccount,
-    authenticate_owner_key,
-    get_authenticated_owner,
-)
+from app.modules.security.owners import OwnerAccount, get_authenticated_owner
+from app.modules.security.ws_tickets import consume_ws_ticket, issue_ws_ticket
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
 
@@ -150,21 +152,78 @@ async def post_cancel_workflow(
     return detail
 
 
+@router.post("/{workflow_id}/tasks/{task_key}/retry")
+async def post_retry_task(
+    workflow_id: str,
+    task_key: str,
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Trigger bounded automatic STAM reassignment for a failed or timed-out task."""
+    wf = get_workflow_or_404(db, workflow_id)
+    if wf.owner_id != owner.id:
+        raise ForbiddenError("Only the workflow owner may trigger recovery")
+    result, events = recover_failed_task(db, workflow_id, task_key, actor_id=owner.id)
+    await _broadcast_events(workflow_id, events)
+    return result
+
+
+@router.post("/{workflow_id}/tasks/{task_key}/timeout")
+async def post_timeout_task(
+    workflow_id: str,
+    task_key: str,
+    auto_recover: bool = Query(default=True),
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Mark an in-flight task timed_out (infra_failure; no trust penalty) and optionally recover."""
+    wf = get_workflow_or_404(db, workflow_id)
+    if wf.owner_id != owner.id:
+        raise ForbiddenError("Only the workflow owner may time out a task")
+    result, events = timeout_task(
+        db, workflow_id, task_key, actor_id=owner.id, auto_recover=auto_recover
+    )
+    await _broadcast_events(workflow_id, events)
+    return result
+
+
+@router.get("/{workflow_id}/recovery")
+def get_recovery_status(
+    workflow_id: str,
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Return per-task attempt counts, failed agents, receipts, and recovery metrics."""
+    wf = get_workflow_or_404(db, workflow_id)
+    if wf.owner_id != owner.id:
+        raise ForbiddenError("Only the workflow owner may inspect recovery status")
+    return get_workflow_recovery_status(db, workflow_id)
+
+
+@router.post("/{workflow_id}/ws-ticket", status_code=status.HTTP_201_CREATED)
+def post_issue_ws_ticket(
+    workflow_id: str,
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Issue a short-lived, single-use workflow-scoped WebSocket connection ticket."""
+    wf = get_workflow_or_404(db, workflow_id)
+    if wf.owner_id != owner.id:
+        raise ForbiddenError("Only the workflow owner may issue a WebSocket ticket")
+    return issue_ws_ticket(db, workflow_id=wf.id, owner_id=owner.id)
+
+
 @router.websocket("/{workflow_id}/ws")
 async def workflow_events_ws(
     websocket: WebSocket,
     workflow_id: str,
-    api_key: str | None = Query(default=None),
+    ticket: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> None:
-    """Authenticated live WebSocket stream of ExecutionEvents for a workflow owner."""
-    raw_key = api_key or websocket.headers.get("x-owner-api-key")
+    """WebSocket stream authenticated strictly via short-lived single-use ticket."""
+    raw_ticket = ticket or websocket.headers.get("x-ws-ticket")
     try:
-        owner = authenticate_owner_key(db, raw_key)
-        wf = get_workflow_or_404(db, workflow_id)
-        if wf.owner_id != owner.id:
-            await websocket.close(code=1008)
-            return
+        consume_ws_ticket(db, workflow_id=workflow_id, raw_ticket=raw_ticket)
     except (UnauthorizedError, AppError):
         await websocket.close(code=1008)
         return

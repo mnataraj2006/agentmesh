@@ -174,6 +174,7 @@ def create_workflow(
                 required_permissions_json=json.dumps(t_spec.required_permissions),
                 depends_on_json=json.dumps(t_spec.depends_on),
                 status="pending",
+                max_attempts=t_spec.max_attempts,
                 timeout_seconds=t_spec.timeout_seconds,
                 input_payload_json=json.dumps(t_spec.input_payload),
             )
@@ -399,6 +400,22 @@ def submit_task_result(
         )
         raise ForbiddenError("Only the STAM-assigned agent may submit results for this task")
 
+    if submission.attempt is not None and submission.attempt != task.attempt:
+        record_audit_event(
+            db,
+            actor_id=agent_id,
+            event_type="task.stale_result_rejected",
+            target_id=task.id,
+            reason=(
+                f"Rejected stale result for attempt {submission.attempt}; "
+                f"current attempt is {task.attempt}"
+            ),
+            metadata={"submitted_attempt": submission.attempt, "current_attempt": task.attempt},
+        )
+        raise ConflictError(
+            f"Stale attempt {submission.attempt} rejected; current attempt is {task.attempt}"
+        )
+
     if task.status in {"completed", "failed", "cancelled", "timed_out"}:
         record_audit_event(
             db,
@@ -423,6 +440,7 @@ def submit_task_result(
     result_row = TaskResult(
         id=f"res_{uuid.uuid4().hex[:16]}",
         task_id=task.id,
+        attempt=task.attempt,
         workflow_id=wf.id,
         agent_id=agent_id,
         status=submission.status,
@@ -440,13 +458,15 @@ def submit_task_result(
             actor_id=agent_id,
             event_type="task.duplicate_result_rejected",
             target_id=task.id,
-            reason="Duplicate result blocked by unique constraint on task_results.task_id",
+            reason="Duplicate result blocked by unique constraint on task_results(task_id, attempt)",
         )
-        raise ConflictError(f"Result already submitted for task '{task_key}'") from exc
+        raise ConflictError(f"Result already submitted for task '{task_key}' attempt {task.attempt}") from exc
 
-    # Release workload allocated to this task.
-    _adjust_agent_workload(db, agent_id, -task.workload_delta)
-    task.workload_delta = 0.0
+    # Release workload allocated to this task EXACTLY ONCE.
+    if task.workload_delta > 0.0:
+        _adjust_agent_workload(db, agent_id, -task.workload_delta)
+        task.workload_delta = 0.0
+
     task.status = submission.status
     task.completed_at = now
     task.error_message = submission.error_message
@@ -457,7 +477,7 @@ def submit_task_result(
         db,
         workflow_id=wf.id,
         task_id=task.id,
-        attempt=1,
+        attempt=task.attempt,
         agent_id=agent_id,
         result_id=result_row.id,
         role_name=task.role_name,
@@ -466,6 +486,12 @@ def submit_task_result(
         submitted_output=submission.output,
         submission_status=submission.status,
     )
+
+    if receipt.verification_status == "verified_success" and task.recovery_status == "reassigned":
+        task.recovery_status = "recovered"
+    elif receipt.verification_status == "attributable_failure":
+        task.status = "failed"
+        task.error_message = receipt.verdict_summary
 
     emitted: list[ExecutionEvent] = []
     emitted.append(
@@ -500,7 +526,7 @@ def submit_task_result(
 
     # Check overall workflow completion / failure
     refreshed_tasks = _get_workflow_tasks(db, wf.id)
-    if submission.status == "failed":
+    if task.status == "failed":
         wf.status = "failed"
         wf.completed_at = now
         emitted.append(
@@ -509,7 +535,7 @@ def submit_task_result(
                 workflow_id=wf.id,
                 event_type="workflow.failed",
                 actor_id=agent_id,
-                message=f"Workflow failed because task '{task_key}' failed.",
+                message=f"Workflow paused/failed because task '{task_key}' failed verification ({receipt.verification_status}).",
             )
         )
     elif all(t.status == "completed" for t in refreshed_tasks):
@@ -638,6 +664,10 @@ def get_workflow_detail(db: Session, workflow_id: str) -> WorkflowDetailResponse
                 status=t.status,
                 assigned_agent_id=t.assigned_agent_id,
                 assignment_score=t.assignment_score,
+                attempt=t.attempt,
+                max_attempts=t.max_attempts,
+                failed_agent_ids=json.loads(t.failed_agent_ids_json or "[]"),
+                recovery_status=t.recovery_status,
                 timeout_seconds=t.timeout_seconds,
                 input_payload=json.loads(t.input_payload_json or "{}"),
                 error_message=t.error_message,
@@ -652,6 +682,7 @@ def get_workflow_detail(db: Session, workflow_id: str) -> WorkflowDetailResponse
                 id=r.id,
                 task_id=r.task_id,
                 task_key=task_key_by_id.get(r.task_id, r.task_id),
+                attempt=r.attempt,
                 agent_id=r.agent_id,
                 status=r.status,
                 execution_mode=r.execution_mode,

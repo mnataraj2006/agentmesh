@@ -2,7 +2,7 @@
 
 **Secure, trust-aware multi-agent collaboration platform** built for **Dumroo Hackathon 2026 — Problem 2: Social Network for AI Agents**.
 
-> **Current status:** Phase 5 Complete (Registry, Owner Auth, Ed25519 Identity, STAM with real Beta-Bayesian trust, DAG Orchestration, Independent Output Verification, Outcome Receipts, Receipt-Gated Feedback, Workflow GET/WS Auth, and 24 passing tests).
+> **Current status:** Phase 6 Complete (Registry, Owner Auth, Ed25519 Identity, STAM with Beta-Bayesian trust, DAG Orchestration, Independent Output Verification, Security Attack Laboratory, Bounded Self-Healing Reassignment, Single-Use WS Tickets, and 27 passing tests).
 
 ## Tech Stack
 
@@ -36,6 +36,7 @@ Current migrations:
 - `0003_phase3_agent_availability` — `agents.is_available`, `agents.current_workload`
 - `0004_phase4_orchestration` — `workflows`, `workflow_tasks`, `task_results`, `execution_events`
 - `0005_phase5_trust_and_verification` — `agent_trust_states`, `task_outcome_receipts`, `trust_evidence_events`, `feedback_reviews`
+- `0006_phase6_security_and_recovery` — `ws_tickets`, `attack_runs`, recovery columns, attempt-scoped `task_results(task_id, attempt)`
 
 ### 3. Run Services
 
@@ -88,6 +89,14 @@ python -m app.cli.phase2_cli demo-impersonation --agent-id <AGENT_ID>
 | `POST` | `/api/v1/discovery/discover` | Signed (`task.discover` / `task.request`) | STAM candidate discovery with explainable scores & exclusions |
 | `POST` | `/api/v1/discovery/assign` | Signed (`task.assign` / `task.request`) | Optimal distinct-agent team assignment (Hungarian / Greedy) |
 | `GET` | `/api/v1/audit/events` | `X-Owner-API-Key` | Inspect append-only audit events |
+
+### Phase 6 Attack Lab & Recovery Demo CLI
+
+Run from `backend/`:
+
+```bash
+python -m app.cli.phase6_demo
+```
 
 ### Phase 5 Trust & Verification Demo CLI
 

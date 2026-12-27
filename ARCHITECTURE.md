@@ -57,9 +57,22 @@ SQLAlchemy 2 + Alembic ──► SQLite (agentmesh.db, PRAGMA foreign_keys=ON)
 - **Receipt-Gated Feedback:** `POST /api/v1/trust/feedback` requires a valid signed envelope and existing receipt, blocks self-review, same-owner review (anti-Sybil), and duplicate review, and **never** directly alters `AgentTrustState`.
 - **Workflow Read/WS Auth:** `GET /api/v1/workflows`, `GET /api/v1/workflows/{id}`, and `WS /api/v1/workflows/{id}/ws` now require authenticated owner ownership verification.
 
+## Security Attack Lab, Self-Healing & WS Tickets (Phase 6)
+
+- **Attack Laboratory (`security/lab.py`, `api/v1/attacks.py`):** Persisted `AttackRun` reports executing real defenses for `impersonation`, `fake_reviews` (3 Sybil accounts + forged receipt + self-review + duplicate), and `bad_work` (tampered `Decimal` output with fake `verified=True` triggering penalty and bounded recovery).
+- **Bounded Recovery (`orchestration/recovery.py`):** Tracks `attempt`, `max_attempts`, `failed_agent_ids`, and `recovery_status` per task. Reassigns via STAM excluding previously failed candidates, preserves failed `TaskOutcomeReceipt` evidence, releases workload exactly once, rejects stale `attempt` submissions (`409`), resumes dependent tasks on success, and marks `exhausted` or `infeasible` cleanly without forcing ineligible matches.
+- **Short-Lived WS Tickets (`security/ws_tickets.py`):** Replaces long-lived `?api_key=` query strings with hashed, single-use, workflow-scoped 60s tickets consumed atomically via conditional SQL `UPDATE`. Structured logs redact `api_key`, `ticket`, and `authorization` patterns.
+
+## Known Security Limitations
+
+- **Compromised owner key / collusion across separate owners:** Same-owner Sybil reviews are blocked, but two distinct malicious owners could still collude on peer feedback (mitigated because peer feedback **never** directly alters `Beta(α, β)` trust).
+- **Single-node SQLite & in-memory WS broker:** Suitable for hackathon demos; multi-node production deployments would use PostgreSQL, Redis pub/sub, and distributed nonce/ticket stores.
+- **No rate-limiting / IP throttling yet:** Authentication and replay checks are enforced, but volumetric DoS protection is deferred beyond hackathon scope.
+- **Optional LLM output verification:** Deterministic `Decimal` invoice verification is exact; free-form LLM task verification would require domain-specific rubrics or independent consensus checks.
+
 ## Deferred to Later Phases
 
-- Automatic recovery / retries (Phase 6), complete mandatory attack laboratory (Phase 7), and detailed frontend redesign (Phase 8).
+- Detailed React dashboard UI (Phase 7) and final demo/submission polish (Phase 8).
 
 ## Autonomous Multi-Agent Orchestration (Phase 4 — `backend/app/modules/orchestration/`)
 

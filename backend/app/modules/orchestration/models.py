@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -58,6 +58,10 @@ class WorkflowTask(Base):
     )
     assignment_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     workload_delta: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    failed_agent_ids_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    recovery_status: Mapped[str] = mapped_column(String(40), nullable=False, default="none")
     timeout_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=60.0)
     input_payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -68,15 +72,16 @@ class WorkflowTask(Base):
 
 
 class TaskResult(Base):
-    """Single immutable result submitted for a workflow task (UNIQUE task_id prevents duplicates)."""
+    """Immutable result submitted for a specific (task_id, attempt) pair."""
 
     __tablename__ = "task_results"
-    __table_args__ = (UniqueConstraint("task_id", name="uq_task_results_task_id"),)
+    __table_args__ = (UniqueConstraint("task_id", "attempt", name="uq_task_results_task_attempt"),)
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     task_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("workflow_tasks.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     workflow_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False, index=True
     )

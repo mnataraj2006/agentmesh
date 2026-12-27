@@ -326,7 +326,7 @@ def test_human_cancellation_stops_scheduling_and_rejects_late_results(
 def test_websocket_stream_endpoint_connects(client: TestClient, test_db_session: Session) -> None:
     headers = _provision_owner(test_db_session, "ws-owner")
     wf = _create_3_task_workflow(client, headers, "wf-ws-1", _sample_invoice_data())
-    raw_key = headers["X-Owner-API-Key"]
-    with client.websocket_connect(f"/api/v1/workflows/{wf['id']}/ws?api_key={raw_key}"):
-        # Authenticated owner connection established cleanly.
+    ticket = client.post(f"/api/v1/workflows/{wf['id']}/ws-ticket", headers=headers).json()["ticket"]
+    with client.websocket_connect(f"/api/v1/workflows/{wf['id']}/ws?ticket={ticket}"):
+        # Single-use workflow-scoped ticket connection established cleanly.
         assert True

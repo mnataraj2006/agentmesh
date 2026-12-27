@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import sys
 import time
 import uuid
@@ -15,6 +16,16 @@ from starlette.responses import Response
 
 request_id_ctx: ContextVar[str | None] = ContextVar("request_id", default=None)
 
+_SECRET_PATTERN = re.compile(
+    r"(api_key|ticket|x-owner-api-key|secret_key|authorization)=([^&\s]+)",
+    re.IGNORECASE,
+)
+
+
+def redact_secrets(text: str) -> str:
+    """Redact credentials/tickets from log strings before emission."""
+    return _SECRET_PATTERN.sub(r"\1=[REDACTED]", text)
+
 
 class JsonLogFormatter(logging.Formatter):
     """Formats log records as single-line JSON objects."""
@@ -24,7 +35,7 @@ class JsonLogFormatter(logging.Formatter):
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            "message": redact_secrets(record.getMessage()),
         }
         req_id = request_id_ctx.get()
         if req_id:

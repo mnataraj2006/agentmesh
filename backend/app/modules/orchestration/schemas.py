@@ -16,6 +16,7 @@ class WorkflowTaskCreate(BaseModel):
     required_permissions: list[str] = Field(default_factory=list)
     depends_on: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=60.0, gt=0.0, le=3600.0)
+    max_attempts: int = Field(default=3, ge=1, le=10)
     input_payload: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -35,6 +36,7 @@ class TaskResultSubmissionPayload(BaseModel):
 
     status: str = Field(default="completed", pattern="^(completed|failed)$")
     execution_mode: str = Field(default="deterministic_offline", max_length=64)
+    attempt: int | None = Field(default=None, ge=1)
     output: dict[str, Any] = Field(default_factory=dict)
     error_message: str | None = Field(default=None, max_length=1000)
 
@@ -56,6 +58,10 @@ class WorkflowTaskResponse(BaseModel):
     status: str
     assigned_agent_id: str | None
     assignment_score: float | None
+    attempt: int
+    max_attempts: int
+    failed_agent_ids: list[str]
+    recovery_status: str
     timeout_seconds: float
     input_payload: dict[str, Any]
     error_message: str | None
@@ -68,6 +74,7 @@ class TaskResultResponse(BaseModel):
     id: str
     task_id: str
     task_key: str
+    attempt: int
     agent_id: str
     status: str
     execution_mode: str

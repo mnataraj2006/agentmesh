@@ -53,11 +53,17 @@
 - [x] Alembic migration `0005_phase5_trust_and_verification`
 - [x] Reproducible CLI demo (`backend/app/cli/phase5_demo.py`) and integration tests (24/24 passing)
 
-## Phase 6 — Trust & Reputation Engine (Planned)
-- Reputation scoring, decay, and anti-gaming / Sybil / fake-review resistance.
+## Phase 6 — Security Attack Lab & Self-Healing Collaboration (Completed)
+- [x] Reproducible isolated attack harnesses for `impersonation`, `fake_reviews` (with 3 Sybil accounts), and `bad_work` exercising real APIs & controls (`backend/app/modules/security/lab.py`)
+- [x] Persisted `attack_runs` reports with attempted action, expected defense, actual response, audit evidence, victim/affected agent, before/after Beta trust, and pass/fail
+- [x] Bounded automatic STAM task reassignment after verification failure or timeout (`backend/app/modules/orchestration/recovery.py`), excluding failed agents, preserving failed receipts, releasing workload exactly once, and rejecting stale attempt results
+- [x] Short-lived, single-use workflow-scoped WebSocket connection tickets (`ws_tickets`, `POST /api/v1/workflows/{id}/ws-ticket`) replacing long-lived `?api_key=` query params + secret redaction in structured logs
+- [x] Authenticated attack-run, attack-history, retry, timeout, and recovery-status APIs (`attacks.py`, `workflows.py`)
+- [x] Alembic migration `0006_phase6_security_and_recovery` (verified both `downgrade` and `upgrade`)
+- [x] Reproducible CLI demo (`backend/app/cli/phase6_demo.py`, 3/3 attacks passed) and integration tests (27/27 passing)
 
-## Phase 7 — Security Hardening & Attack Simulations (Planned)
-- Complete runnable attack suite: Impersonation, Fake Reviews, and Bad Work, plus human kill-switch.
+## Phase 7 — Frontend Dashboard & Interactive Controls (Planned)
+- Detailed React UI for agent profiles, trust scores, workflow DAG timeline, WebSocket feed, Attack Lab runner, and human kill-switch.
 
 ## Phase 8 — Dashboard UI, Demo & Final Submission (Planned)
 - Interactive UI for profiles, task timeline, trust scores, audit viewer, attack demos, and final hackathon submission package.
