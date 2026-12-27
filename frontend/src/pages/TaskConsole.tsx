@@ -208,22 +208,72 @@ export function TaskConsole() {
                   <EmptyState message="No task results submitted yet." />
                 ) : (
                   <div className="space-y-3">
-                    {activeWf.results.map((r) => (
-                      <div key={r.id} className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-medium text-slate-900">
-                            {r.task_key} (attempt {r.attempt})
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <StatusBadge tone="info">{r.execution_mode}</StatusBadge>
-                            <StatusBadge tone={toneForStatus(r.status)}>{r.status}</StatusBadge>
+                    {activeWf.results.map((r) => {
+                      const prov = (r.output as Record<string, unknown> | undefined)
+                        ?._execution_provenance as
+                        | {
+                            execution_mode?: string;
+                            llm_call_succeeded?: boolean;
+                            provider?: string;
+                            model?: string | null;
+                            selected_tool?: string;
+                            rationale?: string;
+                            latency_ms?: number;
+                            note?: string;
+                          }
+                        | undefined;
+                      return (
+                        <div key={r.id} className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-medium text-slate-900">
+                              {r.task_key} (attempt {r.attempt})
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge tone={prov?.llm_call_succeeded ? "ok" : "info"}>
+                                {r.execution_mode}
+                              </StatusBadge>
+                              <StatusBadge tone={toneForStatus(r.status)}>{r.status}</StatusBadge>
+                            </div>
                           </div>
+
+                          {prov && (
+                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[10px] text-slate-600">
+                              <span>
+                                provider:{" "}
+                                <strong className="text-slate-900">
+                                  {prov.provider ?? "none"}
+                                  {prov.model ? `/${prov.model}` : ""}
+                                </strong>
+                              </span>
+                              <span>
+                                llm_call:{" "}
+                                <strong
+                                  className={
+                                    prov.llm_call_succeeded ? "text-emerald-700" : "text-slate-500"
+                                  }
+                                >
+                                  {prov.llm_call_succeeded ? "succeeded" : "offline fallback"}
+                                </strong>
+                              </span>
+                              {prov.selected_tool && (
+                                <span>
+                                  tool: <strong className="text-blue-700">{prov.selected_tool}</strong>
+                                </span>
+                              )}
+                              {typeof prov.latency_ms === "number" && (
+                                <span>
+                                  latency: <strong className="text-slate-900">{prov.latency_ms.toFixed(2)} ms</strong>
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <pre className="mt-2 max-h-40 overflow-auto rounded border border-slate-200 bg-white p-2.5 font-mono text-[10px] text-slate-700">
+                            {JSON.stringify(r.output, null, 2)}
+                          </pre>
                         </div>
-                        <pre className="mt-2 max-h-40 overflow-auto rounded border border-slate-200 bg-white p-2.5 font-mono text-[10px] text-slate-700">
-                          {JSON.stringify(r.output, null, 2)}
-                        </pre>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </Panel>

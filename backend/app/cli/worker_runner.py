@@ -249,6 +249,19 @@ def execute_workflow_via_signed_http(
                     submit_action = "task.verify"
 
                 outputs[task_key] = res.output
+                submitted_output = {
+                    **res.output,
+                    "_execution_provenance": {
+                        "execution_mode": res.execution_mode,
+                        "llm_call_succeeded": res.llm_call_succeeded,
+                        "provider": res.provider,
+                        "model": res.model,
+                        "selected_tool": res.selected_tool,
+                        "rationale": res.rationale,
+                        "latency_ms": res.latency_ms,
+                        "note": res.note,
+                    },
+                }
                 sub_env = wkp.build_signed_envelope(
                     sender_id=agent_id,
                     action=submit_action,
@@ -257,7 +270,7 @@ def execute_workflow_via_signed_http(
                         "status": "completed",
                         "execution_mode": res.execution_mode,
                         "attempt": task["attempt"],
-                        "output": res.output,
+                        "output": submitted_output,
                     },
                 )
                 sub_resp = client.post(

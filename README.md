@@ -152,6 +152,40 @@ pytest -c backend/pyproject.toml
 
 > **Known pytest warning (documented):** Starlette 1.11.2 emits `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` when `httpx2` is not installed. We keep `httpx` in `backend/requirements.txt` for compatibility and stability. The deprecated `HTTP_422_UNPROCESSABLE_ENTITY` warning was resolved by switching to `HTTP_422_UNPROCESSABLE_CONTENT`.
 
+### 7. Optional LLM-Driven Tool Selection (`ReasoningAdapter`)
+
+AgentMesh uses `backend/app/modules/orchestration/adapter.py` (`ReasoningAdapter`) for validated tool selection against `APPROVED_TOOLS` (`normalize_invoices_and_pos`, `reconcile_documents`, `verify_and_report`). Domain calculations always run using deterministic exact `Decimal` logic; an LLM is never trusted to execute arbitrary tools or perform financial arithmetic directly.
+
+Each task result submitted by `worker_runner.py` records real execution provenance under `output._execution_provenance` (displayed directly in the **Task Console** UI):
+- `execution_mode`: `llm_tool_selection_verified` (only when an actual HTTP LLM call succeeds and validates) or `deterministic_offline`
+- `llm_call_succeeded`: boolean
+- `provider` / `model`
+- `selected_tool` and `rationale`
+- `latency_ms` (measured with `time.perf_counter()`)
+
+#### Environment Status
+On the current development host, no local LLM runtime (`ollama`, `lms`, `llama-cli`, `llama-server`) is installed and no provider API keys (`LLM_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) are set. The platform therefore runs honestly in `deterministic_offline` mode until configured.
+
+#### Option A: Free Local Model via Ollama (No API Key Required)
+1. Install Ollama and pull a small instruct model (e.g. `ollama pull llama3.2:3b`).
+2. Add to `.env`:
+   ```env
+   LLM_PROVIDER=ollama
+   LLM_BASE_URL=http://127.0.0.1:11434/v1
+   LLM_MODEL=llama3.2:3b
+   LLM_API_KEY=
+   ```
+3. Restart the backend (and ensure `worker_runner.py` inherits the same `.env`).
+
+#### Option B: OpenAI-Compatible Provider (e.g. Gemini OpenAI Endpoint, OpenAI, LM Studio)
+Add to `.env` (never commit real keys):
+```env
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_MODEL=gemini-2.0-flash
+LLM_API_KEY=<YOUR_OPERATOR_API_KEY>
+```
+
 ## Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System design and security model

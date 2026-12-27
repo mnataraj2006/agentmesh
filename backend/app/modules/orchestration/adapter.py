@@ -13,6 +13,7 @@ Security & honesty invariants:
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -41,6 +42,7 @@ class ReasoningResult:
     rationale: str
     output: dict[str, Any]
     note: str
+    latency_ms: float = 0.0
 
 
 def _parse_and_validate_llm_selection(
@@ -147,6 +149,7 @@ class ReasoningAdapter:
         if tool_name not in scope:
             raise ValueError(f"Requested tool '{tool_name}' is outside allowed scope {sorted(scope)}")
 
+        t0 = time.perf_counter()
         if self.is_llm_configured:
             try:
                 selected, rationale = self._call_openai_compatible(
@@ -154,6 +157,7 @@ class ReasoningAdapter:
                     allowed_tools=scope,
                 )
                 output = tool_fn()
+                elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 return ReasoningResult(
                     execution_mode="llm_tool_selection_verified",
                     llm_call_succeeded=True,
@@ -166,6 +170,7 @@ class ReasoningAdapter:
                         f"Real LLM call to '{self.provider}/{self.model}' validated tool "
                         f"'{selected}'; domain computation executed via exact Decimal logic."
                     ),
+                    latency_ms=elapsed_ms,
                 )
             except Exception as exc:
                 logger.warning(
@@ -173,6 +178,7 @@ class ReasoningAdapter:
                     type(exc).__name__,
                 )
                 output = tool_fn()
+                elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 return ReasoningResult(
                     execution_mode="deterministic_offline",
                     llm_call_succeeded=False,
@@ -185,9 +191,11 @@ class ReasoningAdapter:
                         f"Configured LLM call to '{self.provider}/{self.model}' failed "
                         f"({type(exc).__name__}); honestly fell back to deterministic_offline."
                     ),
+                    latency_ms=elapsed_ms,
                 )
 
         output = tool_fn()
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return ReasoningResult(
             execution_mode="deterministic_offline",
             llm_call_succeeded=False,
@@ -200,4 +208,5 @@ class ReasoningAdapter:
                 f"Explicit deterministic offline mode: tool '{tool_name}' executed using "
                 "exact Decimal computation with no LLM call."
             ),
+            latency_ms=elapsed_ms,
         )
