@@ -1,46 +1,37 @@
-"""Minimal authenticated demo-runner and STAM explorer endpoints for the Phase 7 console.
+"""Hardened demo-runner endpoints launching external signed worker subprocesses.
 
-Security invariant: Every endpoint requires an authenticated owner (X-Owner-API-Key)
-and executes the REAL backend engines (Ed25519 signing, STAM, DAG orchestration,
-Decimal verification, Beta-Bayesian trust). Zero mocked results or fabricated metrics.
+Security invariants:
+- ZERO Ed25519 private keys are generated or held inside the API server process.
+- ZERO direct unsigned accept_task / submit_task_result calls happen here.
+- Uses REUSABLE capability tags so STAM genuinely selects between multiple eligible
+  candidates using capability relevance, Beta-Bayesian trust, availability, and workload.
+- Launches worker_runner.py asynchronously (202 Accepted) so operators can watch
+  live progress over single-use WebSocket tickets and cancel running workflows.
 """
 
+import os
+import subprocess
+import sys
 import uuid
+from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.clients.agent_client import AgentKeypair
 from app.cli.phase4_demo import scenario_payload
 from app.cli.stam_benchmark import run_benchmark
 from app.core.database import get_db
 from app.modules.discovery.schemas import TaskDiscoveryRequest
 from app.modules.discovery.service import assign_team, discover_candidates
-from app.modules.orchestration.adapter import ReasoningAdapter
-from app.modules.orchestration.invoice_domain import (
-    normalize_invoices_and_pos,
-    reconcile_documents,
-    verify_and_report,
-)
-from app.modules.orchestration.schemas import (
-    TaskResultSubmissionPayload,
-    WorkflowCreateRequest,
-    WorkflowTaskCreate,
-)
-from app.modules.orchestration.service import (
-    accept_task,
-    create_workflow,
-    get_workflow_detail,
-    schedule_workflow_via_stam,
-    submit_task_result,
-)
-from app.modules.registry.schemas import AgentCreateRequest
-from app.modules.registry.service import register_agent
+from app.modules.orchestration.schemas import WorkflowCreateRequest, WorkflowTaskCreate
+from app.modules.orchestration.service import create_workflow
 from app.modules.security.owners import OwnerAccount, get_authenticated_owner
 
 router = APIRouter(prefix="/demo", tags=["demo"])
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
 
 
 class DemoInvoiceWorkflowRequest(BaseModel):
@@ -49,6 +40,7 @@ class DemoInvoiceWorkflowRequest(BaseModel):
     scenario: Literal["discrepancy", "clean"] = "discrepancy"
     title: str | None = Field(default=None, max_length=200)
     custom_payload: dict[str, Any] | None = None
+    step_delay_seconds: float = Field(default=1.0, ge=0.0, le=10.0)
 
 
 class StamBenchmarkRequest(BaseModel):
@@ -60,67 +52,17 @@ class StamBenchmarkRequest(BaseModel):
     seed: int = Field(default=42, ge=0, le=999999)
 
 
-@router.post("/invoice-workflow", status_code=status.HTTP_201_CREATED)
+@router.post("/invoice-workflow", status_code=status.HTTP_202_ACCEPTED)
 def post_run_invoice_workflow_demo(
     req: DemoInvoiceWorkflowRequest,
+    request: Request,
+    x_owner_api_key: str = Header(..., alias="X-Owner-API-Key"),
     owner: OwnerAccount = Depends(get_authenticated_owner),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Run a genuine 3-agent signed invoice reconciliation workflow owned by the caller."""
+    """Persist a reusable-capability workflow DAG and spawn external signed workers asynchronously."""
     tag = uuid.uuid4().hex[:6]
     raw_input = req.custom_payload or scenario_payload(req.scenario)
-    adapter = ReasoningAdapter()
-
-    # Create isolated per-run capability tags so the demo always exercises 3 fresh
-    # owner-scoped workers cleanly without mutating unrelated agents.
-    norm_cap = f"invoice_normalization_{tag}"
-    recon_cap = f"invoice_reconciliation_{tag}"
-    verif_cap = f"independent_verification_{tag}"
-
-    coord = register_agent(
-        db,
-        owner,
-        AgentCreateRequest(
-            name=f"ui-coord-{tag}",
-            role="Coordinator",
-            capabilities=["workflow_coordination"],
-            permissions=["task.discover", "task.assign"],
-            public_key_pem=AgentKeypair.generate().public_key_pem,
-        ),
-    )
-    register_agent(
-        db,
-        owner,
-        AgentCreateRequest(
-            name=f"ui-normalizer-{tag}",
-            role="Normalizer",
-            capabilities=["invoice_normalization", norm_cap],
-            permissions=["task.accept", "task.submit"],
-            public_key_pem=AgentKeypair.generate().public_key_pem,
-        ),
-    )
-    register_agent(
-        db,
-        owner,
-        AgentCreateRequest(
-            name=f"ui-reconciler-{tag}",
-            role="Reconciler",
-            capabilities=["invoice_reconciliation", recon_cap],
-            permissions=["task.accept", "task.submit"],
-            public_key_pem=AgentKeypair.generate().public_key_pem,
-        ),
-    )
-    register_agent(
-        db,
-        owner,
-        AgentCreateRequest(
-            name=f"ui-verifier-{tag}",
-            role="Verifier",
-            capabilities=["independent_verification", verif_cap],
-            permissions=["task.accept", "task.verify"],
-            public_key_pem=AgentKeypair.generate().public_key_pem,
-        ),
-    )
 
     detail, _ = create_workflow(
         db,
@@ -133,7 +75,7 @@ def post_run_invoice_workflow_demo(
                 WorkflowTaskCreate(
                     task_key="normalize",
                     role_name="normalization",
-                    required_capabilities=[norm_cap],
+                    required_capabilities=["invoice_normalization", "currency_parsing"],
                     required_permissions=["task.accept", "task.submit"],
                     depends_on=[],
                     input_payload=raw_input,
@@ -141,68 +83,52 @@ def post_run_invoice_workflow_demo(
                 WorkflowTaskCreate(
                     task_key="reconcile",
                     role_name="reconciliation",
-                    required_capabilities=[recon_cap],
+                    required_capabilities=["invoice_reconciliation", "po_matching"],
                     required_permissions=["task.accept", "task.submit"],
                     depends_on=["normalize"],
                 ),
                 WorkflowTaskCreate(
                     task_key="verify",
                     role_name="verification",
-                    required_capabilities=[verif_cap],
+                    required_capabilities=["independent_verification", "audit_reporting"],
                     required_permissions=["task.accept", "task.verify"],
                     depends_on=["reconcile"],
                 ),
             ],
         ),
     )
-    scheduled, _ = schedule_workflow_via_stam(db, detail.id, coordinator_agent_id=coord.id)
-    tasks_by_key = {t.task_key: t for t in scheduled.tasks}
-    outputs: dict[str, dict[str, Any]] = {}
-    exec_mode = "deterministic_offline"
 
-    for wave in scheduled.dag_levels:
-        for key in wave:
-            task = tasks_by_key[key]
-            agent_id = task.assigned_agent_id
-            assert agent_id is not None
-            accept_task(db, detail.id, key, agent_id=agent_id)
-            if key == "normalize":
-                res = adapter.execute_tool(
-                    tool_name="normalize_invoices_and_pos",
-                    tool_fn=lambda: normalize_invoices_and_pos(raw_input),
-                )
-            elif key == "reconcile":
-                res = adapter.execute_tool(
-                    tool_name="reconcile_documents",
-                    tool_fn=lambda: reconcile_documents(outputs["normalize"]),
-                )
-            else:
-                res = adapter.execute_tool(
-                    tool_name="verify_and_report",
-                    tool_fn=lambda: verify_and_report(raw_input, outputs["reconcile"]),
-                )
-            exec_mode = res.execution_mode
-            outputs[key] = res.output
-            submit_task_result(
-                db,
-                detail.id,
-                key,
-                agent_id=agent_id,
-                submission=TaskResultSubmissionPayload(
-                    status="completed",
-                    execution_mode=res.execution_mode,
-                    attempt=task.attempt,
-                    output=res.output,
-                ),
-            )
+    api_base_url = str(request.base_url).rstrip("/")
+    env = os.environ.copy()
+    # Pass owner key via env var ONLY (never on CLI argv where process tools expose it).
+    env["AGENTMESH_WORKER_OWNER_KEY"] = x_owner_api_key
 
-    final_detail = get_workflow_detail(db, detail.id)
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "app.cli.worker_runner",
+            "execute-workflow",
+            "--workflow-id",
+            detail.id,
+            "--api-url",
+            api_base_url,
+            "--step-delay",
+            str(req.step_delay_seconds),
+        ],
+        cwd=str(BACKEND_DIR),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
     return {
-        "workflow_id": final_detail.id,
-        "status": final_detail.status,
-        "execution_mode": exec_mode,
-        "verification_report": outputs["verify"],
-        "workflow": final_detail.model_dump(mode="json"),
+        "workflow_id": detail.id,
+        "status": detail.status,
+        "execution_mode": "async_subprocess_signed_http",
+        "worker_pid": proc.pid,
+        "step_delay_seconds": req.step_delay_seconds,
+        "workflow": detail.model_dump(mode="json"),
     }
 
 

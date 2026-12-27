@@ -23,7 +23,7 @@ export function TaskConsole() {
     queryKey: ["workflows", apiKey],
     queryFn: () => api.listWorkflows(apiKey),
     enabled: isAuthenticated,
-    refetchInterval: 5000,
+    refetchInterval: 2000,
   });
 
   const workflows = workflowsQ.data ?? [];
@@ -34,11 +34,11 @@ export function TaskConsole() {
 
   const runDemoMut = useMutation({
     mutationFn: (scenario: "discrepancy" | "clean") =>
-      api.runInvoiceDemo({ scenario }, apiKey),
+      api.runInvoiceDemo({ scenario, step_delay_seconds: 1.0 }, apiKey),
     onSuccess: (res) => {
       setSelectedId(res.workflow_id);
       setNotice(
-        `Executed real 3-agent workflow ${res.workflow_id} (${res.status}) in mode '${res.execution_mode}'.`
+        `Queued async signed worker (PID ${res.worker_pid ?? "external"}) for ${res.workflow_id} — mode '${res.execution_mode}'.`
       );
       void qc.invalidateQueries({ queryKey: ["workflows", apiKey] });
       void qc.invalidateQueries({ queryKey: ["agents"] });

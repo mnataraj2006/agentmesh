@@ -302,14 +302,20 @@ export const api = {
   },
 
   runInvoiceDemo: (
-    payload: { scenario: "discrepancy" | "clean"; title?: string; custom_payload?: Record<string, unknown> },
+    payload: {
+      scenario: "discrepancy" | "clean";
+      title?: string;
+      step_delay_seconds?: number;
+      custom_payload?: Record<string, unknown>;
+    },
     key: string
   ) =>
     request<{
       workflow_id: string;
       status: string;
       execution_mode: string;
-      verification_report: Record<string, unknown>;
+      worker_pid?: number;
+      step_delay_seconds?: number;
       workflow: WorkflowDetail;
     }>("/api/v1/demo/invoice-workflow", { method: "POST", body: JSON.stringify(payload) }, key),
 

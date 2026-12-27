@@ -114,3 +114,16 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 
 ### What Was Changed or Rejected
 - Avoided generic purple/gradient AI dashboard styling and avoided storing `X-Owner-API-Key` in `localStorage` or `sessionStorage`.
+
+## Pre-Submission Hardening Audit (2026-12-27)
+
+### Defects Found & Fixed
+1. **Unimplemented LLM call path in `orchestration/adapter.py`:** Previously returned a placeholder note when LLM env vars were set. Implemented a real OpenAI-compatible HTTP `/chat/completions` call with strict JSON validation against `APPROVED_TOOLS`; falls back honestly to `deterministic_offline` (`llm_call_succeeded=False`) on unconfigured, failed, malformed, or unapproved responses.
+2. **Direct unsigned service calls & private key generation in `api/v1/demo.py`:** Previously generated ephemeral Ed25519 keys inside the FastAPI server and called `accept_task` / `submit_task_result` directly. Refactored into an independent external subprocess (`backend/app/cli/worker_runner.py`) that holds keys strictly client-side in `.agent_keys/` and communicates exclusively via signed HTTP requests. Owner API key is passed via env var (`AGENTMESH_WORKER_OWNER_KEY`), never CLI argv.
+3. **Unique per-run capability tags in demo:** Replaced random per-run capability suffixes with a reusable multi-candidate pool (`seed-registry`: 1 coordinator + 2 normalizers + 2 reconcilers + 2 verifiers) so STAM genuinely selects between multiple eligible candidates using capabilities, Beta-Bayesian trust, availability, and workload.
+4. **Synchronous UI demo execution:** `POST /api/v1/demo/invoice-workflow` now returns `202 Accepted` and launches `worker_runner.py` asynchronously with configurable `step_delay_seconds` so operators can observe live DAG progress and trigger emergency cancellation mid-flight.
+5. **Accessibility polish:** Browser click-through found `AuthModal` lacked `role="dialog"`; added `role="dialog" aria-modal="true" aria-label="Owner Session Key"`.
+
+### Honest Remaining Limitations
+- `sentence-transformers` is not installed in the local `.venv` (`ModuleNotFoundError`), so STAM honestly runs and labels `lexical_cosine_fallback` (`lexical-tf-cosine-v1`) rather than dense neural embeddings.
+- Browser click-through verified all 7 pages, live API/DB status, React Flow topology, 92-agent registry table, and Auth Modal on desktop (`1280x800`) and mobile (`649x625`) with 0 console errors and 0 HTTP >=400 errors; authenticated interactive flows (workflow launch/cancel, attack lab, trust history) were verified end-to-end via live HTTP calls against the running server without injecting raw secrets into browser subagent prompts.

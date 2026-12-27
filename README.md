@@ -90,6 +90,16 @@ python -m app.cli.phase2_cli demo-impersonation --agent-id <AGENT_ID>
 | `POST` | `/api/v1/discovery/assign` | Signed (`task.assign` / `task.request`) | Optimal distinct-agent team assignment (Hungarian / Greedy) |
 | `GET` | `/api/v1/audit/events` | `X-Owner-API-Key` | Inspect append-only audit events |
 
+### Reusable Multi-Candidate Worker Pool (Hardened Mode)
+
+Run from `backend/` while the backend server is running:
+
+```bash
+python -m app.cli.worker_runner seed-registry --owner-key <OWNER_API_KEY>
+```
+
+Once seeded, the Task Console (`POST /api/v1/demo/invoice-workflow`) returns `202 Accepted` and spawns `worker_runner.py` asynchronously using client-side Ed25519 keys in `.agent_keys/` over real signed HTTP requests.
+
 ### Phase 6 Attack Lab & Recovery Demo CLI
 
 Run from `backend/`:

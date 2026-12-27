@@ -10,7 +10,12 @@ export function AuthModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-md rounded-md border border-[#242a35] bg-[#111419] shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Owner Session Key"
+        className="w-full max-w-md rounded-md border border-[#242a35] bg-[#111419] shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-[#242a35] px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#e5e7eb]">
             <KeyRound className="h-4 w-4 text-[#3b82f6]" />
