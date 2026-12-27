@@ -46,40 +46,34 @@ export function Layout({ children }: { children: ReactNode }) {
   const isHealthy = healthQuery.data?.status === "ok" && readyQuery.data?.status === "ready";
 
   return (
-    <div className="min-h-screen bg-[#F6F8FB] text-[#0F172A] flex">
+    <div className="min-h-screen bg-[#F8F9FB] text-[#0B1220] flex">
       <AuthModal />
 
-      {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#0F172A]/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-[#0B1220]/30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* White Enterprise Sidebar */}
+      {/* Understated Flat Enterprise Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-[#E2E8F0] bg-white flex flex-col transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-56 border-r border-[#E5E7EB] bg-white flex flex-col transition-transform lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[#E2E8F0] px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] font-[var(--font-heading)] text-[12px] font-bold tracking-tight text-white shadow-sm">
+        <div className="flex h-12 items-center justify-between border-b border-[#E5E7EB] px-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-[3px] bg-[#0B1220] font-mono text-[10px] font-medium text-white">
               AM
-            </div>
-            <div className="leading-none">
-              <div className="font-[var(--font-heading)] text-[15px] font-bold tracking-tight text-[#0F172A]">
-                AgentMesh
-              </div>
-              <div className="mt-0.5 text-[10px] font-medium uppercase tracking-widest text-[#64748B]">
-                Control Plane
-              </div>
-            </div>
+            </span>
+            <span className="text-[13px] font-semibold tracking-tight text-[#0B1220]">
+              AgentMesh
+            </span>
           </div>
           <button
             type="button"
-            className="rounded-md p-1 text-[#64748B] hover:bg-[#F1F5F9] lg:hidden"
+            className="p-1 text-[#6B7280] hover:text-[#0B1220] lg:hidden cursor-pointer"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
           >
@@ -87,10 +81,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4">
-          <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-            Platform
-          </div>
+        <nav className="flex-1 py-3">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -98,131 +89,119 @@ export function Layout({ children }: { children: ReactNode }) {
               end={to === "/"}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                `flex items-center gap-2.5 border-l-2 px-4 py-2 text-[12.5px] transition ${
                   isActive
-                    ? "bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]/80"
-                    : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent"
+                    ? "border-[#1D4ED8] bg-[#F8F9FB] font-medium text-[#0B1220]"
+                    : "border-transparent font-normal text-[#4B5563] hover:bg-[#F8F9FB] hover:text-[#0B1220]"
                 }`
               }
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Live Backend-Reported Runtime Status */}
-        <div className="m-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-[11px]">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-[#64748B]">
-              Runtime
-            </span>
+        {/* Flat Runtime Readout */}
+        <div className="border-t border-[#E5E7EB] px-4 py-3 text-[11px]">
+          <div className="flex items-center justify-between text-[#6B7280]">
+            <span className="text-[10px] font-medium uppercase tracking-wider">Runtime</span>
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-1.5 w-1.5 rounded-full ${
                 healthQuery.isError
-                  ? "bg-[#DC2626]"
+                  ? "bg-[#B91C1C]"
                   : isHealthy
-                    ? "bg-[#059669]"
-                    : "bg-[#D97706] animate-pulse"
+                    ? "bg-[#047857]"
+                    : "bg-[#B45309]"
               }`}
             />
           </div>
-          <div className="mt-2 font-mono text-[11px] font-medium text-[#0F172A]">
+          <div className="mt-1.5 font-mono text-[10.5px] text-[#0B1220]">
             {healthQuery.isLoading
               ? "checking..."
               : healthQuery.isError
                 ? "unavailable"
                 : (healthQuery.data?.execution_mode ?? "unknown")}
           </div>
-          <div className="mt-1 truncate font-mono text-[10px] text-[#64748B]">
+          <div
+            className="mt-0.5 truncate font-mono text-[10px] text-[#6B7280]"
+            title={healthQuery.data?.matcher_backend ?? ""}
+          >
             {healthQuery.isLoading
-              ? "matcher: checking..."
+              ? "checking..."
               : healthQuery.isError
-                ? "matcher: unavailable"
-                : `matcher: ${healthQuery.data?.matcher_backend ?? "unknown"}`}
+                ? "unavailable"
+                : (healthQuery.data?.matcher_backend ?? "unknown")}
           </div>
-          <div className="mt-2 border-t border-[#E2E8F0] pt-2 text-[10.5px] text-[#64748B]">
+          <div className="mt-1.5 font-mono text-[10px] text-[#9CA3AF]">
             {healthQuery.data
-              ? `v${healthQuery.data.version} · ${healthQuery.data.environment}`
-              : "API offline"}
+              ? `v${healthQuery.data.version} / ${healthQuery.data.environment}`
+              : "offline"}
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white/95 px-5 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-5">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="rounded-md p-1.5 text-[#475569] hover:bg-[#F1F5F9] lg:hidden cursor-pointer"
+              className="p-1 text-[#4B5563] hover:text-[#0B1220] lg:hidden cursor-pointer"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-2.5 text-[12px]">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium ${
-                  isHealthy
-                    ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]"
-                    : healthQuery.isError || readyQuery.isError
-                      ? "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
-                      : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
-                }`}
-              >
+            <div className="flex items-center gap-3 text-[11.5px] text-[#4B5563]">
+              <span className="inline-flex items-center gap-1.5">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     isHealthy
-                      ? "bg-[#059669]"
+                      ? "bg-[#047857]"
                       : healthQuery.isError || readyQuery.isError
-                        ? "bg-[#DC2626]"
-                        : "bg-[#D97706] animate-pulse"
+                        ? "bg-[#B91C1C]"
+                        : "bg-[#B45309]"
                   }`}
                 />
-                {isHealthy
-                  ? "API ONLINE"
-                  : healthQuery.isError || readyQuery.isError
-                    ? "API ERROR"
-                    : "CHECKING"}
+                <span>
+                  {isHealthy
+                    ? "API online"
+                    : healthQuery.isError || readyQuery.isError
+                      ? "API error"
+                      : "Checking"}
+                </span>
               </span>
-              <span className="hidden text-[#CBD5E1] sm:inline">|</span>
-              <span className="hidden font-mono text-[11px] text-[#64748B] sm:inline">
-                DB:{" "}
-                <strong className="font-medium text-[#0F172A]">
-                  {readyQuery.isError ? "error" : (readyQuery.data?.database ?? "checking")}
-                </strong>
+              <span className="hidden text-[#D1D5DB] sm:inline">/</span>
+              <span className="hidden font-mono text-[11px] text-[#6B7280] sm:inline">
+                db:{readyQuery.isError ? "error" : (readyQuery.data?.database ?? "checking")}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium shadow-xs transition cursor-pointer ${
-                isAuthenticated
-                  ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5]"
-                  : authState === "invalid"
-                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2]"
-                    : "border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB]"
-              }`}
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              {isAuthenticated
-                ? `Owner: ${ownerName ?? "verified"}`
-                : authState === "validating"
-                  ? "Validating..."
-                  : authState === "invalid"
-                    ? "Key Rejected — Retry"
-                    : "Connect Owner Key"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11.5px] font-medium transition cursor-pointer ${
+              isAuthenticated
+                ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]"
+                : authState === "invalid"
+                  ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                  : "border-[#D1D5DB] bg-white text-[#0B1220] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            }`}
+          >
+            <KeyRound className="h-3 w-3" />
+            {isAuthenticated
+              ? ownerName ?? "Verified owner"
+              : authState === "validating"
+                ? "Validating..."
+                : authState === "invalid"
+                  ? "Key rejected"
+                  : "Connect owner key"}
+          </button>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-5 lg:p-7">
-          {children}
-        </main>
+        <main className="flex-1 p-5">{children}</main>
       </div>
     </div>
   );

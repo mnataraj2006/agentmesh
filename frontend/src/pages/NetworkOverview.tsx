@@ -11,17 +11,9 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import {
-  Activity,
-  Bot,
-  Building2,
-  GitBranch,
-  Search,
-  ShieldAlert,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
-import { EmptyState, MetricTile, Panel, StatusBadge } from "../components/ui";
 
 type StatusFilter = "all" | "active" | "available" | "unavailable" | "deactivated";
 
@@ -37,75 +29,76 @@ type AgentNodeData = {
 
 function OwnerNode({ data }: NodeProps<Node<OwnerNodeData>>) {
   return (
-    <div className="w-[215px] rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 shadow-sm">
-      <div className="flex items-center gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-          <Building2 className="h-3.5 w-3.5" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#2563EB]">
-            Owner
-          </div>
-          <div className="truncate font-mono text-[11.5px] font-semibold text-[#0F172A]">
-            {data.label}
-          </div>
-        </div>
+    <div className="w-[228px] rounded-[4px] border border-[#D1D5DB] border-l-2 border-l-[#1D4ED8] bg-white px-3.5 py-3">
+      <div className="text-[10px] font-medium uppercase tracking-wider text-[#1D4ED8]">
+        Owner
       </div>
-      <div className="mt-2 border-t border-[#DBEAFE] pt-1.5 font-mono text-[10px] text-[#475569]">
-        {data.agentCount} agent{data.agentCount === 1 ? "" : "s"} shown
+      <div className="mt-1 truncate font-mono text-[11.5px] font-medium text-[#0B1220]">
+        {data.label}
       </div>
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !bg-[#2563EB] !border-white" />
+      <div className="mt-2 border-t border-[#F3F4F6] pt-1.5 text-[11px] text-[#6B7280] tabular-nums">
+        {data.agentCount} linked {data.agentCount === 1 ? "agent" : "agents"}
+      </div>
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!h-1.5 !w-1.5 !rounded-[1px] !border-white !bg-[#1D4ED8]"
+      />
     </div>
   );
 }
 
 function AgentNode({ data }: NodeProps<Node<AgentNodeData>>) {
-  const dotColor = !data.isActive
-    ? "bg-[#DC2626]"
+  const accent = !data.isActive
+    ? "border-l-[#B91C1C]"
     : data.isAvailable
-      ? "bg-[#059669]"
-      : "bg-[#D97706]";
-  const statusLabel = !data.isActive
+      ? "border-l-[#047857]"
+      : "border-l-[#B45309]";
+  const statusText = !data.isActive
     ? "Deactivated"
     : data.isAvailable
       ? "Available"
       : "Unavailable";
-  const borderClass = !data.isActive
-    ? "border-[#FECACA]"
+  const statusColor = !data.isActive
+    ? "text-[#B91C1C]"
     : data.isAvailable
-      ? "border-[#E2E8F0] hover:border-[#2563EB]/60"
-      : "border-[#FDE68A]";
+      ? "text-[#047857]"
+      : "text-[#B45309]";
 
   return (
     <div
-      className={`w-[240px] rounded-xl border bg-white px-3.5 py-2.5 shadow-sm transition ${borderClass} ${
-        !data.isActive ? "opacity-75" : ""
+      className={`w-[248px] rounded-[4px] border border-[#E5E7EB] border-l-2 bg-white px-3.5 py-2.5 transition hover:border-[#D1D5DB] ${accent} ${
+        !data.isActive ? "opacity-70" : ""
       }`}
     >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !bg-[#94A3B8] !border-white" />
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="truncate font-[var(--font-heading)] text-[12.5px] font-semibold text-[#0F172A]">
-            {data.name}
-          </div>
-          <div className="truncate text-[10.5px] text-[#64748B]">
-            {data.role} · <span className="font-mono">{data.agentId.slice(0, 12)}</span>
-          </div>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#475569]">
-          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
-          {statusLabel}
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="!h-1.5 !w-1.5 !rounded-[1px] !border-white !bg-[#9CA3AF]"
+      />
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[12.5px] font-medium text-[#0B1220]">
+          {data.name}
+        </span>
+        <span className={`shrink-0 text-[10px] font-medium ${statusColor}`}>
+          {statusText}
+        </span>
+      </div>
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#6B7280]">
+        <span className="truncate">{data.role}</span>
+        <span className="shrink-0 font-mono text-[10px] text-[#9CA3AF]">
+          {data.agentId.slice(0, 12)}
         </span>
       </div>
       <div className="mt-2.5 flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
+        <div className="h-[3px] flex-1 bg-[#E5E7EB]">
           <div
-            className="h-full rounded-full bg-[#2563EB]"
+            className="h-full bg-[#1D4ED8]"
             style={{ width: `${data.workloadPct}%` }}
           />
         </div>
-        <span className="font-mono text-[10px] font-medium text-[#475569] tabular-nums">
-          {data.workloadPct}% load
+        <span className="font-mono text-[10px] text-[#6B7280] tabular-nums">
+          {data.workloadPct}%
         </span>
       </div>
     </div>
@@ -116,6 +109,19 @@ const NODE_TYPES = {
   ownerNode: OwnerNode,
   agentNode: AgentNode,
 };
+
+function timelineDotColor(eventType: string): string {
+  if (eventType.includes("attack") || eventType.includes("forged") || eventType.includes("rejected") || eventType.includes("failure") || eventType.includes("cancelled")) {
+    return "bg-[#B91C1C]";
+  }
+  if (eventType.includes("verified") || eventType.includes("completed") || eventType.includes("recovered")) {
+    return "bg-[#047857]";
+  }
+  if (eventType.includes("reassigned") || eventType.includes("timed_out")) {
+    return "bg-[#B45309]";
+  }
+  return "bg-[#1D4ED8]";
+}
 
 export function NetworkOverview() {
   const { apiKey, isAuthenticated, clearApiKey } = useAuth();
@@ -144,7 +150,7 @@ export function NetworkOverview() {
 
   const auditQ = useQuery({
     queryKey: ["audit-recent", apiKey],
-    queryFn: () => api.listAuditEvents(apiKey, { limit: 15 }),
+    queryFn: () => api.listAuditEvents(apiKey, { limit: 18 }),
     enabled: isAuthenticated,
     refetchInterval: 10000,
   });
@@ -188,17 +194,17 @@ export function NetworkOverview() {
 
     const nextNodes: Node[] = [];
     const nextEdges: Edge[] = [];
-    let currentY = 20;
+    let currentY = 24;
 
     for (const [ownerKey, group] of ownerGroups.entries()) {
       const rows = Math.ceil(group.length / 2);
-      const groupHeight = Math.max(1, rows) * 96;
+      const groupHeight = Math.max(1, rows) * 108;
       const ownerNodeId = `owner-${ownerKey}`;
 
       nextNodes.push({
         id: ownerNodeId,
         type: "ownerNode",
-        position: { x: 24, y: currentY + groupHeight / 2 - 44 },
+        position: { x: 24, y: currentY + groupHeight / 2 - 42 },
         data: { label: ownerKey, agentCount: group.length },
       });
 
@@ -208,7 +214,7 @@ export function NetworkOverview() {
         nextNodes.push({
           id: agent.id,
           type: "agentNode",
-          position: { x: 310 + col * 276, y: currentY + row * 96 },
+          position: { x: 320 + col * 288, y: currentY + row * 108 },
           data: {
             name: agent.name,
             role: agent.role,
@@ -224,13 +230,13 @@ export function NetworkOverview() {
           target: agent.id,
           type: "smoothstep",
           style: {
-            stroke: !agent.is_active ? "#FECACA" : agent.is_available ? "#93C5FD" : "#FCD34D",
-            strokeWidth: 1.5,
+            stroke: !agent.is_active ? "#FCA5A5" : agent.is_available ? "#CBD5E1" : "#FCD34D",
+            strokeWidth: 1.25,
           },
         });
       });
 
-      currentY += groupHeight + 28;
+      currentY += groupHeight + 32;
     }
 
     return { nodes: nextNodes, edges: nextEdges, shownCount: shown.length };
@@ -240,7 +246,7 @@ export function NetworkOverview() {
   const attacks = attacksQ.data ?? [];
   const passedAttacks = attacks.filter((a) => a.passed).length;
 
-  const metricValue = (
+  const metric = (
     q: { isLoading: boolean; isError: boolean },
     value: string | number,
     needsAuth = false
@@ -252,115 +258,139 @@ export function NetworkOverview() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A]">
-            Network Overview
-          </h1>
-          <p className="mt-1 text-[13px] text-[#64748B]">
-            Real-time ownership topology, active agent capacity, workflow health, and recent audit activity.
-          </p>
+    <div className="space-y-4">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-[18px] font-semibold tracking-tight text-[#0B1220]">
+          Network Overview
+        </h1>
+        <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+          {agentsQ.isLoading
+            ? "loading registry"
+            : agentsQ.isError
+              ? "registry unavailable"
+              : `${agents.length} registered / ${availableAgents.length} available`}
+        </span>
+      </div>
+
+      {/* Unified Horizontal Metrics Strip */}
+      <div className="grid grid-cols-2 divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        <div className="px-5 py-3.5">
+          <div className="text-[11px] font-medium text-[#6B7280]">Active agents</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span
+              className={`font-mono text-[20px] font-medium tabular-nums ${
+                agentsQ.isError ? "text-[#B91C1C]" : "text-[#0B1220]"
+              }`}
+            >
+              {metric(agentsQ, activeAgents.length)}
+            </span>
+            {!agentsQ.isLoading && !agentsQ.isError && (
+              <span className="text-[11px] text-[#6B7280]">
+                {availableAgents.length} ready
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge tone={agentsQ.isError ? "crit" : agents.length > 0 ? "ok" : "neutral"}>
-            {agentsQ.isLoading
-              ? "loading registry..."
-              : agentsQ.isError
-                ? "registry error"
-                : `${agents.length} registered`}
-          </StatusBadge>
+
+        <div className="border-l border-[#E5E7EB] px-5 py-3.5 lg:border-l-0">
+          <div className="text-[11px] font-medium text-[#6B7280]">Workflows</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span
+              className={`font-mono text-[20px] font-medium tabular-nums ${
+                workflowsQ.isError ? "text-[#B91C1C]" : "text-[#0B1220]"
+              }`}
+            >
+              {metric(workflowsQ, workflows.length, true)}
+            </span>
+            {isAuthenticated && !workflowsQ.isLoading && !workflowsQ.isError && (
+              <span className="text-[11px] text-[#6B7280]">
+                {workflows.filter((w) => w.status === "completed").length} completed
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5">
+          <div className="text-[11px] font-medium text-[#6B7280]">Attack checks</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span
+              className={`font-mono text-[20px] font-medium tabular-nums ${
+                attacksQ.isError
+                  ? "text-[#B91C1C]"
+                  : isAuthenticated && attacks.length > 0 && passedAttacks === attacks.length
+                    ? "text-[#047857]"
+                    : "text-[#0B1220]"
+              }`}
+            >
+              {metric(attacksQ, `${passedAttacks}/${attacks.length}`, true)}
+            </span>
+            {!isAuthenticated && (
+              <span className="text-[11px] text-[#9CA3AF]">auth required</span>
+            )}
+          </div>
+        </div>
+
+        <div className="border-l border-[#E5E7EB] px-5 py-3.5 lg:border-l-0">
+          <div className="text-[11px] font-medium text-[#6B7280]">Audit events</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span
+              className={`font-mono text-[20px] font-medium tabular-nums ${
+                auditQ.isError ? "text-[#B91C1C]" : "text-[#0B1220]"
+              }`}
+            >
+              {metric(auditQ, auditQ.data?.length ?? 0, true)}
+            </span>
+            {isAuthenticated && !auditQ.isLoading && !auditQ.isError && (
+              <span className="text-[11px] text-[#6B7280]">recent</span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricTile
-          label="Active Agents"
-          value={metricValue(agentsQ, activeAgents.length)}
-          tone={agentsQ.isError ? "error" : "default"}
-          icon={<Bot className="h-4 w-4" />}
-          sub={
-            agentsQ.isLoading
-              ? "Fetching registry..."
-              : agentsQ.isError
-                ? "Unable to reach registry API"
-                : `${availableAgents.length} available for STAM`
-          }
-        />
-        <MetricTile
-          label="Workflows (Owner)"
-          value={metricValue(workflowsQ, workflows.length, true)}
-          tone={workflowsQ.isError ? "error" : "default"}
-          icon={<GitBranch className="h-4 w-4" />}
-          sub={
-            !isAuthenticated
-              ? "Connect owner key to view"
-              : workflowsQ.isLoading
-                ? "Loading workflows..."
-                : workflowsQ.isError
-                  ? "Failed to load workflows"
-                  : `${workflows.filter((w) => w.status === "completed").length} completed`
-          }
-        />
-        <MetricTile
-          label="Attack Defenses"
-          value={metricValue(attacksQ, `${passedAttacks}/${attacks.length}`, true)}
-          tone={attacksQ.isError ? "error" : passedAttacks > 0 && passedAttacks === attacks.length ? "ok" : "default"}
-          icon={<ShieldAlert className="h-4 w-4" />}
-          sub={
-            !isAuthenticated
-              ? "Connect owner key to view"
-              : attacksQ.isLoading
-                ? "Loading attack history..."
-                : attacksQ.isError
-                  ? "Failed to load attack runs"
-                  : "passed attack simulations"
-          }
-        />
-        <MetricTile
-          label="Recent Audit Events"
-          value={metricValue(auditQ, auditQ.data?.length ?? 0, true)}
-          tone={auditQ.isError ? "error" : "default"}
-          icon={<Activity className="h-4 w-4" />}
-          sub={
-            !isAuthenticated
-              ? "Connect owner key to view"
-              : auditQ.isLoading
-                ? "Loading audit stream..."
-                : auditQ.isError
-                  ? "Failed to load audit log"
-                  : "append-only event log"
-          }
-        />
-      </div>
+      {/* Dominant Workspace: Topology + Compact Event Timeline */}
+      <div className="grid gap-4 xl:grid-cols-12">
+        <section className="flex flex-col border border-[#E5E7EB] bg-white xl:col-span-8 2xl:col-span-9">
+          {/* Flat Graph Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-4 py-2.5">
+            <div className="flex items-center gap-4">
+              <h2 className="text-[12.5px] font-semibold text-[#0B1220]">
+                Topology
+              </h2>
+              <div className="hidden items-center gap-3 text-[11px] text-[#6B7280] sm:flex">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-[#1D4ED8]" /> Owner
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-[#047857]" /> Available
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-[#B45309]" /> Unavailable
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 bg-[#B91C1C]" /> Deactivated
+                </span>
+              </div>
+            </div>
 
-      {/* Main Grid: Topology + Recent Activity */}
-      <div className="grid gap-5 xl:grid-cols-3">
-        <Panel
-          title="Agent Topology"
-          subtitle="Owner accounts linked to registered agents and current workload"
-          className="xl:col-span-2"
-          actions={
-            <>
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+                <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#9CA3AF]" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter nodes..."
-                  className="w-36 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 pl-8 pr-2.5 text-[11.5px] text-[#0F172A] outline-none transition focus:border-[#2563EB] focus:bg-white sm:w-44"
+                  placeholder="Filter..."
+                  className="w-32 rounded-[4px] border border-[#D1D5DB] bg-white py-1 pl-6 pr-2 text-[11.5px] text-[#0B1220] outline-none focus:border-[#1D4ED8] sm:w-40"
                 />
               </div>
               <select
                 aria-label="Filter agents by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11.5px] font-medium text-[#334155] outline-none focus:border-[#2563EB]"
+                className="rounded-[4px] border border-[#D1D5DB] bg-white px-2 py-1 text-[11.5px] text-[#374151] outline-none focus:border-[#1D4ED8]"
               >
-                <option value="all">All statuses</option>
+                <option value="all">All</option>
                 <option value="active">Active</option>
                 <option value="available">Available</option>
                 <option value="unavailable">Unavailable</option>
@@ -370,29 +400,30 @@ export function NetworkOverview() {
                 aria-label="Topology agent display limit"
                 value={graphLimit}
                 onChange={(e) => setGraphLimit(Number(e.target.value))}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-[11.5px] text-[#334155] outline-none focus:border-[#2563EB]"
+                className="rounded-[4px] border border-[#D1D5DB] bg-white px-2 py-1 font-mono text-[11px] text-[#374151] outline-none focus:border-[#1D4ED8]"
               >
-                <option value={10}>Limit: 10</option>
-                <option value={14}>Limit: 14</option>
-                <option value={25}>Limit: 25</option>
-                <option value={50}>Limit: 50</option>
-                <option value={0}>Show All</option>
+                <option value={10}>10</option>
+                <option value={14}>14</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={0}>All</option>
               </select>
-            </>
-          }
-        >
-          <div className="h-[440px] overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+            </div>
+          </div>
+
+          {/* Spacious Interactive Canvas */}
+          <div className="h-[540px] w-full bg-[#F8F9FB]">
             {agentsQ.isLoading ? (
-              <div className="flex h-full items-center justify-center p-6">
-                <EmptyState message="Loading live agent topology..." />
+              <div className="flex h-full items-center justify-center text-[12px] text-[#6B7280]">
+                Loading topology...
               </div>
             ) : agentsQ.isError ? (
-              <div className="flex h-full items-center justify-center p-6">
-                <EmptyState message="Failed to load agents from backend API." />
+              <div className="flex h-full items-center justify-center text-[12px] text-[#B91C1C]">
+                Failed to load agents from backend API.
               </div>
             ) : filteredAgents.length === 0 ? (
-              <div className="flex h-full items-center justify-center p-6">
-                <EmptyState message="No agents match the selected filters." />
+              <div className="flex h-full items-center justify-center text-[12px] text-[#6B7280]">
+                No agents match the current filter.
               </div>
             ) : (
               <ReactFlow
@@ -404,67 +435,77 @@ export function NetworkOverview() {
                 maxZoom={1.5}
                 proOptions={{ hideAttribution: true }}
               >
-                <Background color="#CBD5E1" bgColor="#F8FAFC" gap={22} size={1} />
+                <Background color="#D1D5DB" bgColor="#F8F9FB" gap={24} size={1} />
                 <Controls showInteractive={false} />
               </ReactFlow>
             )}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#64748B]">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#2563EB]" /> Owner
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#059669]" /> Available
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#D97706]" /> Unavailable
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#DC2626]" /> Deactivated
-              </span>
-            </div>
-            <span className="font-mono text-[11px] tabular-nums">
-              Showing {shownCount} of {filteredAgents.length} matching ({agents.length} total)
-            </span>
-          </div>
-        </Panel>
 
-        <Panel
-          title="Recent Audit Activity"
-          subtitle="Latest owner, identity, STAM, and security events"
-        >
-          {!isAuthenticated ? (
-            <EmptyState message="Connect your X-Owner-API-Key to inspect recent audit events." />
-          ) : auditQ.isLoading ? (
-            <EmptyState message="Loading audit stream..." />
-          ) : auditQ.isError ? (
-            <EmptyState message="Failed to load audit events from backend API." />
-          ) : (auditQ.data ?? []).length === 0 ? (
-            <EmptyState message="No audit events recorded yet." />
-          ) : (
-            <div className="max-h-[440px] divide-y divide-[#E2E8F0] overflow-auto pr-1">
-              {(auditQ.data ?? []).map((ev) => (
-                <div key={ev.id} className="py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#2563EB]">
-                      {ev.event_type}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10.5px] text-[#64748B] tabular-nums">
-                      {new Date(ev.created_at).toLocaleTimeString()}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[12px] leading-snug text-[#334155]">
-                    {ev.reason || "Event recorded"}
-                  </p>
-                  <p className="mt-1 font-mono text-[10.5px] text-[#64748B]">
-                    actor: {ev.actor_id}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
+          <div className="flex items-center justify-between border-t border-[#E5E7EB] px-4 py-2 font-mono text-[10.5px] text-[#6B7280] tabular-nums">
+            <span>
+              showing {shownCount} / {filteredAgents.length} matching ({agents.length} total)
+            </span>
+            <span>scroll to zoom · drag to pan</span>
+          </div>
+        </section>
+
+        {/* Compact Event Timeline */}
+        <section className="flex flex-col border border-[#E5E7EB] bg-white xl:col-span-4 2xl:col-span-3">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5">
+            <h2 className="text-[12.5px] font-semibold text-[#0B1220]">
+              Event Timeline
+            </h2>
+            {isAuthenticated && !auditQ.isLoading && !auditQ.isError && (
+              <span className="font-mono text-[10.5px] text-[#6B7280] tabular-nums">
+                {auditQ.data?.length ?? 0}
+              </span>
+            )}
+          </div>
+
+          <div className="max-h-[572px] flex-1 overflow-auto px-4 py-3">
+            {!isAuthenticated ? (
+              <div className="py-12 text-center text-[12px] text-[#6B7280]">
+                Connect an owner key to view audit events.
+              </div>
+            ) : auditQ.isLoading ? (
+              <div className="py-12 text-center text-[12px] text-[#6B7280]">
+                Loading events...
+              </div>
+            ) : auditQ.isError ? (
+              <div className="py-12 text-center text-[12px] text-[#B91C1C]">
+                Failed to load audit events.
+              </div>
+            ) : (auditQ.data ?? []).length === 0 ? (
+              <div className="py-12 text-center text-[12px] text-[#6B7280]">
+                No audit events recorded.
+              </div>
+            ) : (
+              <ol className="relative space-y-4 border-l border-[#E5E7EB] pl-4">
+                {(auditQ.data ?? []).map((ev) => (
+                  <li key={ev.id} className="relative">
+                    <span
+                      className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-[1px] ring-4 ring-white ${timelineDotColor(ev.event_type)}`}
+                    />
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-mono text-[10.5px] font-medium text-[#0B1220]">
+                        {ev.event_type}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] text-[#9CA3AF] tabular-nums">
+                        {new Date(ev.created_at).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#4B5563]">
+                      {ev.reason || "Event recorded"}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[10px] text-[#9CA3AF]">
+                      {ev.actor_id}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

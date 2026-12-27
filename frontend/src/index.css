@@ -1,44 +1,42 @@
 @import "tailwindcss";
 
 @theme {
-  /* Typography */
-  --font-heading: "Plus Jakarta Sans", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Typography: IBM Plex Sans for UI, IBM Plex Mono strictly for technical identifiers */
+  --font-heading: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Centralized Light Enterprise Palette */
-  --color-canvas: #F6F8FB;
+  /* Understated Light Enterprise Palette */
+  --color-canvas: #F8F9FB;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F8FAFC;
-  --color-border-default: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-surface-subtle: #F3F4F6;
+  --color-border-default: #E5E7EB;
+  --color-border-strong: #D1D5DB;
 
-  --color-ink: #0F172A;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748B;
+  --color-ink: #0B1220;
+  --color-ink-secondary: #374151;
+  --color-ink-muted: #6B7280;
 
-  --color-primary: #2563EB;
-  --color-primary-hover: #1D4ED8;
+  --color-primary: #1D4ED8;
+  --color-primary-hover: #1E40AF;
   --color-primary-soft: #EFF6FF;
   --color-primary-border: #BFDBFE;
 
-  --color-ok: #059669;
+  --color-ok: #047857;
   --color-ok-soft: #ECFDF5;
   --color-ok-border: #A7F3D0;
 
-  --color-warn: #D97706;
+  --color-warn: #B45309;
   --color-warn-soft: #FFFBEB;
   --color-warn-border: #FDE68A;
 
-  --color-crit: #DC2626;
+  --color-crit: #B91C1C;
   --color-crit-soft: #FEF2F2;
   --color-crit-border: #FECACA;
 }
 
 :root {
   color-scheme: light;
-  --am-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --am-shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.14);
 }
 
 html,
@@ -46,14 +44,7 @@ body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 13.5px;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-heading);
+  font-size: 13px;
 }
 
 .tabular-nums {
@@ -63,48 +54,46 @@ h4 {
 .am-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-default);
-  box-shadow: var(--am-shadow-card);
 }
 
-/* Clean light scrollbars */
+/* Subtle scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F6F8FB;
+  background: #F8F9FB;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 4px;
+  background: #D1D5DB;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #9CA3AF;
 }
 
-/* React Flow light enterprise overrides */
+/* React Flow flat light overrides */
 .react-flow,
 .react-flow__background {
   color-scheme: light !important;
-  background-color: #F8FAFC !important;
+  background-color: #F8F9FB !important;
 }
 .react-flow__attribution {
   display: none;
 }
 .react-flow__controls {
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 8px !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  box-shadow: none !important;
 }
 .react-flow__controls button {
   background: #FFFFFF !important;
-  border-bottom: 1px solid #E2E8F0 !important;
-  color: #475569 !important;
-  fill: #475569 !important;
+  border-bottom: 1px solid #E5E7EB !important;
+  color: #374151 !important;
+  fill: #374151 !important;
 }
 .react-flow__controls button:hover {
-  background: #F1F5F9 !important;
-  color: #0F172A !important;
-  fill: #0F172A !important;
+  background: #F3F4F6 !important;
+  color: #0B1220 !important;
+  fill: #0B1220 !important;
 }
