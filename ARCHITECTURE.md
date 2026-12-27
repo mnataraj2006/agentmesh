@@ -70,9 +70,17 @@ SQLAlchemy 2 + Alembic ──► SQLite (agentmesh.db, PRAGMA foreign_keys=ON)
 - **No rate-limiting / IP throttling yet:** Authentication and replay checks are enforced, but volumetric DoS protection is deferred beyond hackathon scope.
 - **Optional LLM output verification:** Deterministic `Decimal` invoice verification is exact; free-form LLM task verification would require domain-specific rubrics or independent consensus checks.
 
+## Enterprise Infrastructure Console (Phase 7 — `frontend/`)
+
+- **Stack:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query, Lucide icons, React Flow (`@xyflow/react`), and Recharts.
+- **Design System:** Deep graphite/charcoal palette (`#0b0d10`, `#111419`, `#161a21`), hairline `#242a35` borders, IBM Plex Sans & Mono typography, tabular numerals, modest `6px` radii, restrained status accents.
+- **Pages:** Network Overview (`/`), Agent Registry (`/agents`), Task Console (`/tasks`), STAM Explorer (`/stam`), Trust Center (`/trust`), Attack Laboratory (`/attacks`), and Audit Center (`/audit`).
+- **Auth & Streaming:** `X-Owner-API-Key` resides strictly in React memory (`AuthContext`), never `localStorage` or `sessionStorage`. Live task streams call `POST /api/v1/workflows/{id}/ws-ticket` for a short-lived single-use ticket and connect via `ws://.../ws?ticket=...` with exponential backoff reconnect.
+- **Real Demo Runner (`backend/app/api/v1/demo.py`):** Browser actions invoke real backend services (`register_agent`, `schedule_workflow_via_stam`, `accept_task`, `submit_task_result`, `run_benchmark`) — zero mocked execution or fabricated metrics.
+
 ## Deferred to Later Phases
 
-- Detailed React dashboard UI (Phase 7) and final demo/submission polish (Phase 8).
+- Final hackathon demo script, packaging, and submission polish (Phase 8).
 
 ## Autonomous Multi-Agent Orchestration (Phase 4 — `backend/app/modules/orchestration/`)
 

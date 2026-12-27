@@ -99,3 +99,18 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 
 ### What Was Changed or Rejected
 - Explicitly documented honest security limitations (cross-owner collusion, single-node SQLite/in-memory WS broker, no volumetric rate limiting yet) in `ARCHITECTURE.md`.
+
+## Phase 7 — Frontend Command Center (2026-12-27)
+
+### What AI Was Used For
+- Designing and implementing the graphite/charcoal enterprise console across 7 pages (`NetworkOverview`, `AgentRegistry`, `TaskConsole`, `StamExplorer`, `TrustCenter`, `AttackLaboratory`, `AuditCenter`).
+- Adding strictly in-memory `AuthContext`/`AuthModal`, typed API client (`api.ts`), and single-use ticket WebSocket hook (`useWorkflowSocket.ts`).
+- Adding minimal owner-authenticated demo endpoints (`backend/app/api/v1/demo.py`) so UI actions execute genuine signed workflows, live STAM previews, and benchmarks.
+- Running Vite proxy WebSocket forwarding (`ws: true`), frontend `typecheck` + production build, and live end-to-end API verification.
+
+### What It Got Wrong / Needed Adjustment
+- No TypeScript or build errors occurred on the initial build. Vite emitted a non-blocking informational notice about bundle chunk size (>500 kB due to Recharts + React Flow); code-splitting is deferred to Phase 8 polish.
+- Browser subagent visual click-through was not executed in this turn; instead, every backend route backing the UI was verified live through the Vite dev proxy (`127.0.0.1:5173`).
+
+### What Was Changed or Rejected
+- Avoided generic purple/gradient AI dashboard styling and avoided storing `X-Owner-API-Key` in `localStorage` or `sessionStorage`.
