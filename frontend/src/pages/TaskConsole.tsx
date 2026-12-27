@@ -59,7 +59,7 @@ export function TaskConsole() {
   if (!isAuthenticated) {
     return (
       <div className="space-y-4">
-        <h1 className="text-lg font-semibold tracking-tight text-white">Task Console</h1>
+        <h1 className="text-lg font-semibold tracking-tight text-slate-900">Task Console</h1>
         <AuthRequiredBanner feature="workflow creation, live WebSocket events, and cancellation" />
       </div>
     );
@@ -69,10 +69,10 @@ export function TaskConsole() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-white">
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
             Task Console
           </h1>
-          <p className="text-xs text-[#9ca3af]">
+          <p className="text-xs text-slate-500">
             Launch real 3-agent invoice reconciliation workflows (exact Decimal math, STAM auto-discovery, verified receipts).
           </p>
         </div>
@@ -81,7 +81,7 @@ export function TaskConsole() {
             type="button"
             disabled={runDemoMut.isPending}
             onClick={() => runDemoMut.mutate("clean")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#242a35] bg-[#161a21] px-3 py-1.5 text-xs font-medium text-[#e5e7eb] hover:border-[#3b82f6] disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-500 hover:text-blue-600 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Play className="h-3 w-3" />
             Run Clean Scenario
@@ -90,7 +90,7 @@ export function TaskConsole() {
             type="button"
             disabled={runDemoMut.isPending}
             onClick={() => runDemoMut.mutate("discrepancy")}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#3b82f6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2563eb] disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Play className="h-3 w-3" />
             {runDemoMut.isPending ? "Running..." : "Run Discrepancy Scenario"}
@@ -99,7 +99,7 @@ export function TaskConsole() {
       </div>
 
       {notice && (
-        <div className="rounded border border-[#242a35] bg-[#161a21] px-3 py-2 font-mono text-[11px] text-[#e5e7eb]">
+        <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 font-mono text-[11px] text-blue-900">
           {notice}
         </div>
       )}
@@ -115,17 +115,17 @@ export function TaskConsole() {
                   key={wf.id}
                   type="button"
                   onClick={() => setSelectedId(wf.id)}
-                  className={`w-full rounded border px-3 py-2 text-left transition cursor-pointer ${
+                  className={`w-full rounded-md border px-3 py-2.5 text-left transition cursor-pointer ${
                     activeWf?.id === wf.id
-                      ? "border-[#3b82f6]/60 bg-[#161a21]"
-                      : "border-[#242a35] bg-[#0b0d10] hover:border-[#2c3340]"
+                      ? "border-blue-500/60 bg-blue-50/70"
+                      : "border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-white">{wf.title}</span>
+                    <span className="truncate text-xs font-medium text-slate-900">{wf.title}</span>
                     <StatusBadge tone={toneForStatus(wf.status)}>{wf.status}</StatusBadge>
                   </div>
-                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#6b7280] tabular-nums">
+                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-500 tabular-nums">
                     <span>{wf.id}</span>
                     <span>{Math.round(wf.progress_percent)}%</span>
                   </div>
@@ -158,7 +158,7 @@ export function TaskConsole() {
                             cancelMut.mutate(activeWf.id);
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-2.5 py-1 text-[11px] font-medium text-[#f87171] hover:bg-[#ef4444]/20 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700 hover:bg-red-100 cursor-pointer"
                       >
                         <OctagonX className="h-3 w-3" />
                         Emergency Cancel
@@ -168,13 +168,13 @@ export function TaskConsole() {
                 }
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#9ca3af]">
-                    <span>Progress: <strong className="font-mono text-white tabular-nums">{activeWf.progress_percent}%</strong></span>
-                    <span className="font-mono text-[11px]">ref: {activeWf.task_ref}</span>
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>Progress: <strong className="font-mono text-slate-900 tabular-nums">{activeWf.progress_percent}%</strong></span>
+                    <span className="font-mono text-[11px] text-slate-500">ref: {activeWf.task_ref}</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded bg-[#242a35]">
+                  <div className="h-1.5 w-full overflow-hidden rounded bg-slate-200">
                     <div
-                      className="h-full bg-[#10b981] transition-all"
+                      className="h-full bg-emerald-500 transition-all"
                       style={{ width: `${activeWf.progress_percent}%` }}
                     />
                   </div>
@@ -184,16 +184,16 @@ export function TaskConsole() {
                     {activeWf.tasks.map((t) => (
                       <div
                         key={t.id}
-                        className="rounded border border-[#242a35] bg-[#0b0d10] p-3"
+                        className="rounded-md border border-slate-200 bg-slate-50/70 p-3"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-[11px] font-semibold text-white">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-slate-900">
                             {t.task_key}
                           </span>
                           <StatusBadge tone={toneForStatus(t.status)}>{t.status}</StatusBadge>
                         </div>
-                        <p className="mt-1 text-[11px] text-[#9ca3af]">{t.role_name}</p>
-                        <div className="mt-2 space-y-0.5 font-mono text-[10px] text-[#6b7280]">
+                        <p className="mt-1 text-[11px] text-slate-600">{t.role_name}</p>
+                        <div className="mt-2 space-y-0.5 font-mono text-[10px] text-slate-500">
                           <div>agent: {t.assigned_agent_id ?? "unassigned"}</div>
                           <div>attempt: {t.attempt}/{t.max_attempts} · rec: {t.recovery_status}</div>
                         </div>
@@ -209,9 +209,9 @@ export function TaskConsole() {
                 ) : (
                   <div className="space-y-3">
                     {activeWf.results.map((r) => (
-                      <div key={r.id} className="rounded border border-[#242a35] bg-[#0b0d10] p-3">
+                      <div key={r.id} className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-medium text-white">
+                          <span className="font-mono text-xs font-medium text-slate-900">
                             {r.task_key} (attempt {r.attempt})
                           </span>
                           <div className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export function TaskConsole() {
                             <StatusBadge tone={toneForStatus(r.status)}>{r.status}</StatusBadge>
                           </div>
                         </div>
-                        <pre className="mt-2 max-h-40 overflow-auto rounded bg-[#111419] p-2 font-mono text-[10px] text-[#9ca3af]">
+                        <pre className="mt-2 max-h-40 overflow-auto rounded border border-slate-200 bg-white p-2.5 font-mono text-[10px] text-slate-700">
                           {JSON.stringify(r.output, null, 2)}
                         </pre>
                       </div>
@@ -232,8 +232,8 @@ export function TaskConsole() {
                 <Panel title="Live WebSocket Events (Single-Use Ticket)">
                   <div className="max-h-40 space-y-1 overflow-auto font-mono text-[10px]">
                     {liveEvents.map((ev) => (
-                      <div key={ev.id} className="text-[#9ca3af]">
-                        <span className="text-[#60a5fa]">{ev.event_type}</span> — {ev.message}
+                      <div key={ev.id} className="text-slate-600">
+                        <span className="text-blue-600">{ev.event_type}</span> — {ev.message}
                       </div>
                     ))}
                   </div>
