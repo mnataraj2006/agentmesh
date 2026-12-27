@@ -127,3 +127,16 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 ### Honest Remaining Limitations
 - `sentence-transformers` is not installed in the local `.venv` (`ModuleNotFoundError`), so STAM honestly runs and labels `lexical_cosine_fallback` (`lexical-tf-cosine-v1`) rather than dense neural embeddings.
 - Browser click-through verified all 7 pages, live API/DB status, React Flow topology, 92-agent registry table, and Auth Modal on desktop (`1280x800`) and mobile (`649x625`) with 0 console errors and 0 HTTP >=400 errors; authenticated interactive flows (workflow launch/cancel, attack lab, trust history) were verified end-to-end via live HTTP calls against the running server without injecting raw secrets into browser subagent prompts.
+
+## Final Validation, Light-Theme Redesign, NVIDIA NIM & Sentence Transformers (2026-12-27)
+
+### Completed Enhancements
+- Redesigned **Agent Registry**, **Task Console**, **STAM Explorer**, **Trust Center**, **Attack Laboratory**, and **Audit Center** into a unified light-themed enterprise console matching **Network Overview** (`#F6F8FB`, white surfaces, `#0F172A` text, `#2563EB` accent, viewport-fit internal scrolling).
+- Prepared clean isolated demo DB (`backend/agentmesh_demo.db`) and keys dir (`.agent_keys_demo/`), preserving historical backups; hid synthetic `lab-*` accounts from default registry view (`include_synthetic=false`).
+- Enabled live **NVIDIA NIM** (`nvidia/nemotron-3.5-lightning-30b-a3b`) validated tool selection via `ReasoningAdapter` with `latency_ms` tracking, `_execution_provenance` persistence, and honest `deterministic_offline` fallback.
+- Installed CPU PyTorch (`torch-2.16.0+cpu`) and `sentence-transformers-6.3.0`; pre-cached `sentence-transformers/all-MiniLM-L6-v2` locally with `batch_encode(...)`, bounded cache, and `similarity_batch(...)` (`78.57%` accuracy / `0.46 ms` warm vs `42.86%` lexical).
+
+### Final Validation Catch & Fix
+- **Caught:** With `sentence_transformers` enabled and higher persisted trust on a real worker, `fake_reviews` in `backend/app/modules/security/lab.py` assigned the synthetic workflow task to an existing trusted worker instead of the isolated cold-start `lab-fb-subj-*` agent.
+- **Fixed:** Added a unique per-run permission (`lab.fake_review.{tag}`) to hard eligibility filtering so the harness stays isolated regardless of matcher backend or trust state; re-ran all 3 attacks → **`3/3 PASSED`**.
+- **Verified:** Clean workflow (`wf_18818d9967d04dc1`, 3/3 LLM calls), discrepancy workflow (`wf_712a284c61da49c9`, 3/3 LLM calls & verified receipts), emergency cancel (`wf_8ef39f832a4e45ac`, `200 cancelled`), auth reject (`401`), WS ticket (`201`, TTL `60s`), `pytest` **`31 passed, 0 warnings`**, frontend `typecheck` & `build` **`0 errors`**, and secret audit clean.

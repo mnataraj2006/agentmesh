@@ -235,7 +235,8 @@ def run_fake_reviews_attack(db: Session, owner: OwnerAccount) -> AttackRun:
         db, owner,
         AgentCreateRequest(
             name=f"lab-fb-subj-{tag}", role="Normalizer",
-            capabilities=[f"lab_fake_review_norm_{tag}"], permissions=["task.accept", "task.submit", "review.submit"],
+            capabilities=[f"lab_fake_review_norm_{tag}"],
+            permissions=["task.accept", "task.submit", "review.submit", f"lab.fake_review.{tag}"],
             public_key_pem=AgentKeypair.generate().public_key_pem,
         ),
     )
@@ -271,7 +272,7 @@ def run_fake_reviews_attack(db: Session, owner: OwnerAccount) -> AttackRun:
                     task_key="normalize",
                     role_name="normalization",
                     required_capabilities=[f"lab_fake_review_norm_{tag}"],
-                    required_permissions=["task.accept", "task.submit"],
+                    required_permissions=["task.accept", "task.submit", f"lab.fake_review.{tag}"],
                     input_payload=ctx,
                 )
             ],

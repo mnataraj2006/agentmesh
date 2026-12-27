@@ -2,7 +2,7 @@
 
 **Secure, trust-aware multi-agent collaboration platform** built for **Dumroo Hackathon 2026 — Problem 2: Social Network for AI Agents**.
 
-> **Current status:** **Final Submission Ready (All 8 Phases Complete)** — FastAPI backend with Ed25519 identity, STAM (`linear_sum_assignment`), external signed worker subprocess (`worker_runner.py`), exact `Decimal` 3-agent invoice reconciliation, Beta-Bayesian trust, independent verification, Attack Lab (`3/3` passed), self-healing recovery, single-use WS tickets, and 7-page React/TypeScript enterprise console.
+> **Current status:** **Final Submission Verified (All 8 Phases Complete)** — FastAPI backend with Ed25519 identity, STAM (`sentence-transformers/all-MiniLM-L6-v2` + `linear_sum_assignment` + offline lexical fallback), **NVIDIA NIM (`nvidia/nemotron-3.5-lightning-30b-a3b`)** validated tool selection, external signed worker subprocess (`worker_runner.py`), exact `Decimal` 3-agent invoice reconciliation, Beta-Bayesian trust, independent verification, Attack Lab (`3/3` passed), self-healing recovery, single-use WS tickets, and unified light-themed 7-page React/TypeScript enterprise console.
 
 ![AgentMesh Control Plane Screenshot](docs/screenshots/agentmesh-console.png)
 
@@ -168,7 +168,7 @@ python -m app.cli.stam_benchmark --trials 100 --agents 20 --roles 4 --seed 42
 pytest -c backend/pyproject.toml
 ```
 
-> **Known pytest warning (documented):** Starlette 1.11.2 emits `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` when `httpx2` is not installed. We keep `httpx` in `backend/requirements.txt` for compatibility and stability. The deprecated `HTTP_422_UNPROCESSABLE_ENTITY` warning was resolved by switching to `HTTP_422_UNPROCESSABLE_CONTENT`.
+> **Pytest status:** `31 passed, 0 warnings` (installing `httpx2` as a dependency of `huggingface-hub` resolved the earlier Starlette deprecation notice).
 
 ### 7. Optional LLM-Driven Tool Selection (`ReasoningAdapter`)
 
