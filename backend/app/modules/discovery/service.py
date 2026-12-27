@@ -25,13 +25,11 @@ from app.modules.discovery.schemas import (
 )
 from app.modules.registry.models import AgentProfile
 from app.modules.registry.service import list_agents
+from app.modules.trust.service import PRIOR_POLICY_NOTE, get_agent_trust_response
 
 INFEASIBLE_COST = 1e6
 TRUST_SOURCE_NEUTRAL = "neutral_phase3_placeholder"
-TRUST_POLICY_NOTE = (
-    "Neutral trust (0.5) applied to all eligible agents until Phase 5/6 reputation "
-    "scoring is implemented. No performance history is fabricated."
-)
+TRUST_POLICY_NOTE = PRIOR_POLICY_NOTE
 
 
 @dataclass(frozen=True)
@@ -48,9 +46,32 @@ class AgentSnapshot:
     is_available: bool
     current_workload: float
     trust_score: float
+    trust_source: str = TRUST_SOURCE_NEUTRAL
+    trust_ci_low: float | None = None
+    trust_ci_high: float | None = None
+    trust_confidence: float | None = None
 
 
-def snapshot_from_orm(agent: AgentProfile, *, neutral_trust: float) -> AgentSnapshot:
+def snapshot_from_orm(
+    agent: AgentProfile,
+    *,
+    neutral_trust: float,
+    db: Session | None = None,
+) -> AgentSnapshot:
+    trust_score = neutral_trust
+    trust_source = TRUST_SOURCE_NEUTRAL
+    ci_low: float | None = None
+    ci_high: float | None = None
+    confidence: float | None = None
+
+    if db is not None:
+        trust = get_agent_trust_response(db, agent.id)
+        trust_score = trust.posterior_mean
+        trust_source = trust.trust_source
+        ci_low = trust.ci_low
+        ci_high = trust.ci_high
+        confidence = trust.confidence
+
     return AgentSnapshot(
         id=agent.id,
         name=agent.name,
@@ -61,7 +82,11 @@ def snapshot_from_orm(agent: AgentProfile, *, neutral_trust: float) -> AgentSnap
         is_active=agent.is_active,
         is_available=agent.is_available,
         current_workload=max(0.0, min(1.0, float(agent.current_workload))),
-        trust_score=neutral_trust,
+        trust_score=trust_score,
+        trust_source=trust_source,
+        trust_ci_low=ci_low,
+        trust_ci_high=ci_high,
+        trust_confidence=confidence,
     )
 
 
@@ -208,7 +233,10 @@ def evaluate_role_candidates(
         breakdown = ScoreBreakdown(
             capability_score=cap_score,
             trust_score=round(agent.trust_score, 6),
-            trust_source=TRUST_SOURCE_NEUTRAL,
+            trust_source=agent.trust_source,
+            trust_ci_low=agent.trust_ci_low,
+            trust_ci_high=agent.trust_ci_high,
+            trust_confidence=agent.trust_confidence,
             availability_score=avail_score,
             workload_score=workload_score,
             suitability_score=suitability,
@@ -216,7 +244,7 @@ def evaluate_role_candidates(
         )
         reason = (
             f"Eligible for '{role.role_name}': capability={cap_score:.3f}, "
-            f"trust={agent.trust_score:.3f} (neutral), availability={avail_score:.1f}, "
+            f"trust={agent.trust_score:.3f} ({agent.trust_source}), availability={avail_score:.1f}, "
             f"workload_headroom={workload_score:.3f} -> suitability={suitability:.3f}."
         )
         eligible.append(
@@ -465,7 +493,10 @@ def discover_candidates(
     settings = get_settings()
     active_matcher = matcher or get_capability_matcher()
     orm_agents = list_agents(db, active_only=False)
-    snapshots = [snapshot_from_orm(a, neutral_trust=settings.stam_neutral_trust_score) for a in orm_agents]
+    snapshots = [
+        snapshot_from_orm(a, neutral_trust=settings.stam_neutral_trust_score, db=db)
+        for a in orm_agents
+    ]
     response = run_discovery_on_snapshots(
         req,
         snapshots,
@@ -497,7 +528,10 @@ def assign_team(
     settings = get_settings()
     active_matcher = matcher or get_capability_matcher()
     orm_agents = list_agents(db, active_only=False)
-    snapshots = [snapshot_from_orm(a, neutral_trust=settings.stam_neutral_trust_score) for a in orm_agents]
+    snapshots = [
+        snapshot_from_orm(a, neutral_trust=settings.stam_neutral_trust_score, db=db)
+        for a in orm_agents
+    ]
     response = run_team_assignment_on_snapshots(
         req,
         snapshots,

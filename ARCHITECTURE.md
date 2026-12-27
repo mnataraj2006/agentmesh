@@ -49,9 +49,17 @@ SQLAlchemy 2 + Alembic ──► SQLite (agentmesh.db, PRAGMA foreign_keys=ON)
    - Action in `ALLOWED_MESSAGE_ACTIONS` and granted in agent's `permissions`
    - Atomic insert into `consumed_nonces` enforcing unique `(sender_id, nonce)` to prevent replay
 
+## Bayesian Trust Engine & Independent Verification (Phase 5)
+
+- **Trust Model (`trust/models.py`, `trust/service.py`):** Persisted `Beta(α, β)` state initialized to `Beta(2, 2)` cold-start prior (posterior mean `0.500`, SciPy 90% credible interval `[0.13535, 0.86465]`, confidence `0.270701`). Only independently verified outcomes update `alpha`/`beta` (`verified_success` → `alpha += 1`, `attributable_failure` → `beta += 1`, `infra_failure` → no penalty).
+- **Independent Verifier (`verification/service.py`):** Recomputes invoice normalization, reconciliation, and reporting directly from trusted `workflow.context_json` using exact `Decimal` math. Ignores agent-provided `verified` flags and tracks `matched_only_variance` separately from `total_unmatched_amount`.
+- **Outcome Receipts & Idempotency:** Every terminal result issues a `TaskOutcomeReceipt` binding `(workflow_id, task_id, attempt, agent_id, result_hash)` and applies trust updates atomically and idempotently via unique `receipt_id` in `trust_evidence_events`.
+- **Receipt-Gated Feedback:** `POST /api/v1/trust/feedback` requires a valid signed envelope and existing receipt, blocks self-review, same-owner review (anti-Sybil), and duplicate review, and **never** directly alters `AgentTrustState`.
+- **Workflow Read/WS Auth:** `GET /api/v1/workflows`, `GET /api/v1/workflows/{id}`, and `WS /api/v1/workflows/{id}/ws` now require authenticated owner ownership verification.
+
 ## Deferred to Later Phases
 
-- Output verification & bad-work scoring (Phase 5), Bayesian trust/reputation scoring (Phase 6), mandatory attack suite & self-healing (Phase 7), and detailed frontend UI (Phase 8).
+- Automatic recovery / retries (Phase 6), complete mandatory attack laboratory (Phase 7), and detailed frontend redesign (Phase 8).
 
 ## Autonomous Multi-Agent Orchestration (Phase 4 — `backend/app/modules/orchestration/`)
 

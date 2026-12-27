@@ -62,6 +62,9 @@ class ScoreBreakdown(BaseModel):
     capability_score: float
     trust_score: float
     trust_source: str
+    trust_ci_low: float | None = None
+    trust_ci_high: float | None = None
+    trust_confidence: float | None = None
     availability_score: float
     workload_score: float
     suitability_score: float

@@ -43,8 +43,15 @@
 - [x] Reproducible CLI demo (`backend/app/cli/phase4_demo.py`) verified live on both `discrepancy` and `clean` scenarios
 - [x] Integration tests (20/20 passing)
 
-## Phase 5 — Verification & Quality Checks (Planned)
-- Independent output verification, bad-work detection, and task acceptance/rejection flow.
+## Phase 5 — Bayesian Trust Engine & Independent Verification (Completed)
+- [x] Persistent Beta-Bayesian reputation using `Beta(2, 2)` prior, SciPy 90% credible intervals, and confidence scores (`trust/models.py`, `trust/service.py`)
+- [x] Replaced STAM's neutral trust placeholder with real persisted trust, confidence bounds, and `beta_prior_cold_start` / `beta_bayesian_persisted` source labels
+- [x] Independent output verification against original trusted workflow inputs (schema, exact `Decimal` arithmetic, business rules); never trusts agent-provided `verified` flags; clarifies matched-only variance vs unmatched amounts (`verification/service.py`)
+- [x] Server-issued `TaskOutcomeReceipt` with SHA-256 `result_hash`, attempt field (prepared for Phase 6 retries), transactional & idempotent trust updates distinguishing `infra_failure` from `attributable_failure`
+- [x] Receipt-gated feedback enforcing no self-review, no same-owner review, no duplicate review, and zero direct trust effect
+- [x] Authenticated trust/history/evidence/feedback APIs (`backend/app/api/v1/trust.py`) and owner authorization on workflow `GET` and `WS` endpoints
+- [x] Alembic migration `0005_phase5_trust_and_verification`
+- [x] Reproducible CLI demo (`backend/app/cli/phase5_demo.py`) and integration tests (24/24 passing)
 
 ## Phase 6 — Trust & Reputation Engine (Planned)
 - Reputation scoring, decay, and anti-gaming / Sybil / fake-review resistance.

@@ -26,6 +26,7 @@ from app.modules.orchestration.schemas import (
 )
 from app.modules.registry.models import AgentProfile
 from app.modules.security.owners import OwnerAccount
+from app.modules.verification.service import issue_receipt_and_update_trust
 
 
 def _utc_now() -> datetime:
@@ -450,6 +451,22 @@ def submit_task_result(
     task.completed_at = now
     task.error_message = submission.error_message
 
+    # Independently verify output, issue TaskOutcomeReceipt, and update Beta-Bayesian
+    # trust transactionally & idempotently in the same DB transaction.
+    receipt = issue_receipt_and_update_trust(
+        db,
+        workflow_id=wf.id,
+        task_id=task.id,
+        attempt=1,
+        agent_id=agent_id,
+        result_id=result_row.id,
+        role_name=task.role_name,
+        task_key=task.task_key,
+        trusted_context=json.loads(wf.context_json or "{}"),
+        submitted_output=submission.output,
+        submission_status=submission.status,
+    )
+
     emitted: list[ExecutionEvent] = []
     emitted.append(
         _emit_event(
@@ -458,8 +475,17 @@ def submit_task_result(
             task_id=task.id,
             event_type=f"task.{submission.status}",
             actor_id=agent_id,
-            message=f"Task '{task_key}' {submission.status} by '{agent_id}' ({submission.execution_mode}).",
-            metadata={"task_key": task_key, "execution_mode": submission.execution_mode},
+            message=(
+                f"Task '{task_key}' {submission.status} by '{agent_id}' "
+                f"(verification={receipt.verification_status}, receipt={receipt.id})."
+            ),
+            metadata={
+                "task_key": task_key,
+                "execution_mode": submission.execution_mode,
+                "receipt_id": receipt.id,
+                "verification_status": receipt.verification_status,
+                "result_hash": receipt.result_hash,
+            },
         )
     )
     record_audit_event(
@@ -653,6 +679,9 @@ def get_workflow_detail(db: Session, workflow_id: str) -> WorkflowDetailResponse
     )
 
 
-def list_workflows(db: Session) -> list[WorkflowDetailResponse]:
-    workflows = list(db.scalars(select(Workflow).order_by(Workflow.created_at.desc())).all())
+def list_workflows(db: Session, *, owner_id: str | None = None) -> list[WorkflowDetailResponse]:
+    stmt = select(Workflow)
+    if owner_id is not None:
+        stmt = stmt.where(Workflow.owner_id == owner_id)
+    workflows = list(db.scalars(stmt.order_by(Workflow.created_at.desc())).all())
     return [get_workflow_detail(db, wf.id) for wf in workflows]

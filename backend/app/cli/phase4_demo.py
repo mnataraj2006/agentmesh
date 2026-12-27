@@ -271,7 +271,7 @@ def run_demo(api_url: str, scenario: str, raw_override: dict[str, Any] | None = 
                 )
                 client.post(f"/api/v1/workflows/{wf_id}/tasks/{task_key}/result", json=sub_env).raise_for_status()
 
-        final_wf = client.get(f"/api/v1/workflows/{wf_id}").json()
+        final_wf = client.get(f"/api/v1/workflows/{wf_id}", headers=headers).json()
         return {
             "workflow_id": final_wf["id"],
             "owner_id": owner.id,

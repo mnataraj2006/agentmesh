@@ -68,3 +68,19 @@ Tracks how AI tools were used during AgentMesh development, what went wrong, and
 
 ### What Was Changed or Rejected
 - Kept LLM execution strictly optional and explicitly labeled offline execution as `deterministic_offline` rather than fabricating LLM prose.
+
+## Phase 5 — Bayesian Trust Engine & Independent Verification (2026-12-27)
+
+### What AI Was Used For
+- Implementing persistent `Beta(2, 2)` Bayesian trust states, SciPy 90% credible intervals, idempotent receipt-bound evidence updates, and receipt-gated feedback (`backend/app/modules/trust/`).
+- Implementing independent `Decimal`-based output verification against trusted `workflow.context_json` that ignores agent-provided `verified` flags and distinguishes `matched_only_variance` from `total_unmatched_amount` (`backend/app/modules/verification/service.py`).
+- Replacing STAM's neutral placeholder with real persisted trust scores and confidence metadata.
+- Securing `GET /api/v1/workflows`, `GET /api/v1/workflows/{id}`, and `WS /api/v1/workflows/{id}/ws` with owner authentication and ownership checks.
+- Adding migration `0005_phase5_trust_and_verification`, `phase5_demo.py`, and integration tests (`tests/test_phase5_trust_verification.py`).
+
+### What It Got Wrong / Needed Adjustment
+- An earlier docstring rounded `Beta(2, 2)`'s 90% credible interval to `[0.1466, 0.8534]` instead of SciPy's exact `[0.13535, 0.86465]`; aligned `PRIOR_POLICY_NOTE` to SciPy's computed values.
+- One Phase 3 test (`test_discovery_eligibility_and_explainable_scores`) still asserted `trust_source == "neutral_phase3_placeholder"`, which correctly changed to `"beta_prior_cold_start"` after Phase 5 wired real trust into STAM; updated that assertion.
+
+### What Was Changed or Rejected
+- Enforced zero direct trust effect for peer feedback reviews (`affects_trust_directly=False`); only independently verified task outcome receipts may update `alpha`/`beta`.

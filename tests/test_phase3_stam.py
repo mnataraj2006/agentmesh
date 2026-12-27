@@ -139,9 +139,9 @@ def test_discovery_eligibility_and_explainable_scores(
     assert resp.status_code == 200, resp.text
     body = resp.json()
 
-    # Explicit matcher backend & neutral trust policy documented
+    # Explicit matcher backend & Beta(2,2) cold-start trust policy documented
     assert body["matcher_backend"] in {"sentence_transformers", "lexical_cosine_fallback"}
-    assert "neutral" in body["trust_policy"].lower()
+    assert "beta(2, 2)" in body["trust_policy"].lower()
     # Never leak private keys or public keys in discovery output
     raw_text = resp.text
     assert "PRIVATE KEY" not in raw_text
@@ -152,7 +152,7 @@ def test_discovery_eligibility_and_explainable_scores(
     assert role_res["candidates"][0]["agent_id"] == good["id"]
     score = role_res["candidates"][0]["score"]
     assert score["trust_score"] == 0.5
-    assert score["trust_source"] == "neutral_phase3_placeholder"
+    assert score["trust_source"] == "beta_prior_cold_start"
     assert score["capability_score"] >= 0.3
 
     reasons_by_id = {e["agent_id"]: e["reason"] for e in role_res["exclusions"]}

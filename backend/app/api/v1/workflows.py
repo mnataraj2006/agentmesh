@@ -1,11 +1,11 @@
 """Orchestration API endpoints and WebSocket event stream."""
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.errors import AppError, ForbiddenError
+from app.core.errors import AppError, ForbiddenError, UnauthorizedError
 from app.modules.identity.schemas import SignedMessageEnvelope
 from app.modules.identity.service import verify_signed_message
 from app.modules.orchestration.events import event_broker
@@ -21,11 +21,16 @@ from app.modules.orchestration.service import (
     create_workflow,
     event_to_dict,
     get_workflow_detail,
+    get_workflow_or_404,
     list_workflows,
     schedule_workflow_via_stam,
     submit_task_result,
 )
-from app.modules.security.owners import OwnerAccount, get_authenticated_owner
+from app.modules.security.owners import (
+    OwnerAccount,
+    authenticate_owner_key,
+    get_authenticated_owner,
+)
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
 
@@ -47,12 +52,24 @@ async def post_create_workflow(
 
 
 @router.get("", response_model=list[WorkflowDetailResponse])
-def get_all_workflows(db: Session = Depends(get_db)) -> list[WorkflowDetailResponse]:
-    return list_workflows(db)
+def get_all_workflows(
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> list[WorkflowDetailResponse]:
+    """List workflows owned by the authenticated owner."""
+    return list_workflows(db, owner_id=owner.id)
 
 
 @router.get("/{workflow_id}", response_model=WorkflowDetailResponse)
-def get_workflow(workflow_id: str, db: Session = Depends(get_db)) -> WorkflowDetailResponse:
+def get_workflow(
+    workflow_id: str,
+    owner: OwnerAccount = Depends(get_authenticated_owner),
+    db: Session = Depends(get_db),
+) -> WorkflowDetailResponse:
+    """Return workflow details only to the authenticated workflow owner."""
+    wf = get_workflow_or_404(db, workflow_id)
+    if wf.owner_id != owner.id:
+        raise ForbiddenError("Only the workflow owner may view this workflow")
     return get_workflow_detail(db, workflow_id)
 
 
@@ -134,8 +151,24 @@ async def post_cancel_workflow(
 
 
 @router.websocket("/{workflow_id}/ws")
-async def workflow_events_ws(websocket: WebSocket, workflow_id: str) -> None:
-    """Live WebSocket stream of ExecutionEvents for a workflow."""
+async def workflow_events_ws(
+    websocket: WebSocket,
+    workflow_id: str,
+    api_key: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> None:
+    """Authenticated live WebSocket stream of ExecutionEvents for a workflow owner."""
+    raw_key = api_key or websocket.headers.get("x-owner-api-key")
+    try:
+        owner = authenticate_owner_key(db, raw_key)
+        wf = get_workflow_or_404(db, workflow_id)
+        if wf.owner_id != owner.id:
+            await websocket.close(code=1008)
+            return
+    except (UnauthorizedError, AppError):
+        await websocket.close(code=1008)
+        return
+
     await event_broker.connect(workflow_id, websocket)
     try:
         while True:
