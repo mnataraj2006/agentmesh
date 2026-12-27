@@ -155,7 +155,7 @@ pip install -r backend/requirements.txt
 
 # Optional: enable local semantic matching (CPU PyTorch recommended for dev)
 pip install --index-url https://download.pytorch.org/whl/cpu torch
-pip install sentence-transformers>=3.0.0
+pip install "sentence-transformers>=3.0.0"
 $env:HF_HUB_DISABLE_XET = "1"
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
@@ -180,7 +180,7 @@ pip install -r backend/requirements.txt
 
 # Optional: enable local semantic matching (CPU PyTorch recommended for dev)
 pip install --index-url https://download.pytorch.org/whl/cpu torch
-pip install sentence-transformers>=3.0.0
+pip install "sentence-transformers>=3.0.0"
 python3 -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
 # Frontend dependencies
@@ -260,8 +260,12 @@ Set `AGENTMESH_KEYS_DIR` if you want to isolate worker private keys and `reusabl
 # Run full backend test suite (31 tests, 0 warnings)
 pytest -c backend/pyproject.toml
 
-# Frontend typecheck and production build
-cd frontend && npm run typecheck && npm run build
+# Frontend typecheck and production build (PowerShell-safe)
+Set-Location frontend
+npm run typecheck; if ($?) { npm run build }
+Set-Location ..
+
+# (On Bash / Linux / macOS: cd frontend && npm run typecheck && npm run build)
 
 # STAM Hungarian vs. Greedy benchmark (from backend/)
 python -m app.cli.stam_benchmark --trials 100 --agents 20 --roles 4 --seed 42
