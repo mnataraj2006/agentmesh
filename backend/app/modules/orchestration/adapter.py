@@ -16,6 +16,7 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 import httpx
 
@@ -74,6 +75,23 @@ def _parse_and_validate_llm_selection(
     return selected_tool, rationale.strip()[:500]
 
 
+def _is_loopback_url(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host in {"127.0.0.1", "localhost", "::1"}
+
+
+def _format_llm_error(exc: Exception) -> str:
+    """Return a concise, secret-free error label for honest fallback reporting."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code == 429:
+            return "rate_limited (HTTP 429)"
+        return f"HTTP {code}"
+    return type(exc).__name__
+
+
 class ReasoningAdapter:
     """Executes approved domain tools with optional real LLM tool selection."""
 
@@ -84,7 +102,7 @@ class ReasoningAdapter:
         model: str | None = None,
         api_key: str | None = None,
         base_url: str | None = None,
-        timeout_seconds: float = 10.0,
+        timeout_seconds: float = 20.0,
     ) -> None:
         settings = get_settings()
         self.provider = (provider if provider is not None else settings.llm_provider or "none").strip().lower()
@@ -125,12 +143,20 @@ class ReasoningAdapter:
                 {"role": "user", "content": goal},
             ],
         }
-        with httpx.Client(timeout=self.timeout_seconds, trust_env=False) as client:
+        with httpx.Client(
+            timeout=self.timeout_seconds,
+            trust_env=not _is_loopback_url(self.base_url),
+        ) as client:
             resp = client.post(endpoint, headers=headers, json=body)
             resp.raise_for_status()
             data = resp.json()
 
-        content = data["choices"][0]["message"]["content"]
+        choices = data.get("choices") or []
+        if not choices or not isinstance(choices[0], dict):
+            raise ValueError("LLM response missing 'choices'")
+        content = (choices[0].get("message") or {}).get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("LLM response missing non-empty message content")
         return _parse_and_validate_llm_selection(content, allowed_tools=allowed_tools)
 
     def execute_tool(
@@ -173,9 +199,10 @@ class ReasoningAdapter:
                     latency_ms=elapsed_ms,
                 )
             except Exception as exc:
+                err_label = _format_llm_error(exc)
                 logger.warning(
                     "LLM tool selection failed (%s); falling back to deterministic_offline.",
-                    type(exc).__name__,
+                    err_label,
                 )
                 output = tool_fn()
                 elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -185,11 +212,11 @@ class ReasoningAdapter:
                     provider=self.provider,
                     model=self.model,
                     selected_tool=tool_name,
-                    rationale=f"Deterministic fallback after LLM error ({type(exc).__name__})",
+                    rationale=f"Deterministic fallback after LLM error ({err_label})",
                     output=output,
                     note=(
                         f"Configured LLM call to '{self.provider}/{self.model}' failed "
-                        f"({type(exc).__name__}); honestly fell back to deterministic_offline."
+                        f"({err_label}); honestly fell back to deterministic_offline."
                     ),
                     latency_ms=elapsed_ms,
                 )
