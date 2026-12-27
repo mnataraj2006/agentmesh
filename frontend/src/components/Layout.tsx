@@ -28,7 +28,7 @@ const NAV_ITEMS = [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { isAuthenticated, setAuthModalOpen } = useAuth();
+  const { isAuthenticated, ownerName, authState, setAuthModalOpen } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const healthQuery = useQuery({
@@ -110,12 +110,25 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <div className="border-t border-[#242a35] p-3 text-[10px] text-[#6b7280]">
           <div className="font-mono uppercase tracking-wider text-[#9ca3af]">
-            Mode
+            Execution Mode
           </div>
           <div className="mt-1 font-mono text-[#e5e7eb]">
-            deterministic_offline
+            {healthQuery.isLoading
+              ? "checking..."
+              : healthQuery.isError
+                ? "unavailable"
+                : (healthQuery.data?.execution_mode ?? "unknown")}
           </div>
-          <div className="mt-0.5">Dumroo 2026 · v{healthQuery.data?.version ?? "0.1.0"}</div>
+          <div className="mt-0.5 truncate font-mono text-[9px] text-[#6b7280]">
+            {healthQuery.isLoading
+              ? "matcher: checking..."
+              : healthQuery.isError
+                ? "matcher: unavailable"
+                : `matcher: ${healthQuery.data?.matcher_backend ?? "unknown"}`}
+          </div>
+          <div className="mt-1">
+            {healthQuery.data ? `v${healthQuery.data.version} · ${healthQuery.data.environment}` : "API offline"}
+          </div>
         </div>
       </aside>
 
@@ -158,7 +171,13 @@ export function Layout({ children }: { children: ReactNode }) {
               }`}
             >
               <KeyRound className="h-3 w-3" />
-              {isAuthenticated ? "Owner Connected" : "Connect Owner Key"}
+              {isAuthenticated
+                ? `Owner: ${ownerName ?? "verified"}`
+                : authState === "validating"
+                  ? "Validating..."
+                  : authState === "invalid"
+                    ? "Key Rejected — Retry"
+                    : "Connect Owner Key"}
             </button>
           </div>
         </header>

@@ -4,8 +4,16 @@ export interface HealthResponse {
   version: string;
   environment: string;
   phase: string;
+  execution_mode: string;
+  matcher_backend: string;
   timestamp: string;
   modules: string[];
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean;
+  owner_id: string;
+  name: string;
 }
 
 export interface ReadinessResponse {
@@ -217,6 +225,15 @@ export interface StamBenchmarkResult {
 
 const API_BASE = "";
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -242,7 +259,7 @@ async function request<T>(
     } catch {
       // ignore non-json error body
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -250,6 +267,7 @@ async function request<T>(
 export const api = {
   health: () => request<HealthResponse>("/api/v1/health"),
   readiness: () => request<ReadinessResponse>("/api/v1/health/ready"),
+  authMe: (key: string) => request<AuthMeResponse>("/api/v1/auth/me", {}, key),
 
   listAgents: () => request<AgentProfile[]>("/api/v1/agents"),
   updateAvailability: (agentId: string, is_available: boolean, current_workload: number, key: string) =>

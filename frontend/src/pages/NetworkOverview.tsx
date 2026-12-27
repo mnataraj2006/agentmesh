@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Background,
@@ -8,12 +8,13 @@ import {
   type Node,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { EmptyState, MetricTile, Panel, StatusBadge } from "../components/ui";
 
 export function NetworkOverview() {
-  const { apiKey, isAuthenticated } = useAuth();
+  const { apiKey, isAuthenticated, clearApiKey } = useAuth();
+  const [graphLimit, setGraphLimit] = useState<number>(14);
 
   const agentsQ = useQuery({
     queryKey: ["agents"],
@@ -41,12 +42,19 @@ export function NetworkOverview() {
     refetchInterval: 10000,
   });
 
+  useEffect(() => {
+    const errors = [workflowsQ.error, attacksQ.error, auditQ.error];
+    if (errors.some((e) => e instanceof ApiError && e.status === 401)) {
+      clearApiKey("Owner session rejected (401 Unauthorized). Please reconnect.");
+    }
+  }, [workflowsQ.error, attacksQ.error, auditQ.error, clearApiKey]);
+
   const agents = agentsQ.data ?? [];
   const activeAgents = agents.filter((a) => a.is_active);
   const availableAgents = activeAgents.filter((a) => a.is_available);
 
   const { nodes, edges } = useMemo(() => {
-    const shown = agents.slice(0, 14);
+    const shown = graphLimit === 0 ? agents : agents.slice(0, graphLimit);
     const ownerIds = Array.from(new Set(shown.map((a) => a.owner_id ?? a.owner)));
     const nextNodes: Node[] = [];
     const nextEdges: Edge[] = [];
@@ -103,11 +111,22 @@ export function NetworkOverview() {
     });
 
     return { nodes: nextNodes, edges: nextEdges };
-  }, [agents]);
+  }, [agents, graphLimit]);
 
   const workflows = workflowsQ.data ?? [];
   const attacks = attacksQ.data ?? [];
   const passedAttacks = attacks.filter((a) => a.passed).length;
+
+  const metricState = (
+    q: { isLoading: boolean; isError: boolean },
+    value: string | number,
+    needsAuth = false
+  ): string | number => {
+    if (needsAuth && !isAuthenticated) return "—";
+    if (q.isLoading) return "…";
+    if (q.isError) return "ERR";
+    return value;
+  };
 
   return (
     <div className="space-y-4">
@@ -120,42 +139,101 @@ export function NetworkOverview() {
             Live owner-to-agent topology, workflow execution counts, and security posture.
           </p>
         </div>
-        <StatusBadge tone={agents.length > 0 ? "ok" : "neutral"}>
-          {agents.length} registered
+        <StatusBadge tone={agentsQ.isError ? "crit" : agents.length > 0 ? "ok" : "neutral"}>
+          {agentsQ.isLoading
+            ? "loading registry..."
+            : agentsQ.isError
+              ? "registry error"
+              : `${agents.length} registered`}
         </StatusBadge>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricTile
           label="Active Agents"
-          value={activeAgents.length}
-          sub={`${availableAgents.length} available for STAM`}
+          value={metricState(agentsQ, activeAgents.length)}
+          sub={
+            agentsQ.isLoading
+              ? "Fetching registry..."
+              : agentsQ.isError
+                ? agentsQ.error instanceof Error
+                  ? agentsQ.error.message
+                  : "API error"
+                : `${availableAgents.length} available for STAM`
+          }
         />
         <MetricTile
           label="Workflows (Owner)"
-          value={isAuthenticated ? workflows.length : "—"}
+          value={metricState(workflowsQ, workflows.length, true)}
           sub={
-            isAuthenticated
-              ? `${workflows.filter((w) => w.status === "completed").length} completed`
-              : "Connect owner key"
+            !isAuthenticated
+              ? "Connect owner key"
+              : workflowsQ.isLoading
+                ? "Loading workflows..."
+                : workflowsQ.isError
+                  ? "Failed to load workflows"
+                  : `${workflows.filter((w) => w.status === "completed").length} completed`
           }
         />
         <MetricTile
           label="Attack Runs"
-          value={isAuthenticated ? `${passedAttacks}/${attacks.length}` : "—"}
-          sub={isAuthenticated ? "passed defenses" : "Connect owner key"}
+          value={metricState(attacksQ, `${passedAttacks}/${attacks.length}`, true)}
+          sub={
+            !isAuthenticated
+              ? "Connect owner key"
+              : attacksQ.isLoading
+                ? "Loading attack runs..."
+                : attacksQ.isError
+                  ? "Failed to load attack runs"
+                  : "passed defenses"
+          }
         />
         <MetricTile
           label="Recent Audit Events"
-          value={isAuthenticated ? (auditQ.data?.length ?? 0) : "—"}
-          sub="append-only log"
+          value={metricState(auditQ, auditQ.data?.length ?? 0, true)}
+          sub={
+            !isAuthenticated
+              ? "Connect owner key"
+              : auditQ.isLoading
+                ? "Loading audit log..."
+                : auditQ.isError
+                  ? "Failed to load audit log"
+                  : "append-only log"
+          }
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Agent Topology (Live Registry)" className="lg:col-span-2">
+        <Panel
+          title="Agent Topology (Live Registry)"
+          className="lg:col-span-2"
+          actions={
+            <label className="flex items-center gap-1.5 text-[10px] text-[#9ca3af]">
+              Show
+              <select
+                aria-label="Topology agent display limit"
+                value={graphLimit}
+                onChange={(e) => setGraphLimit(Number(e.target.value))}
+                className="rounded border border-[#242a35] bg-[#0b0d10] px-1.5 py-0.5 font-mono text-[10px] text-[#e5e7eb]"
+              >
+                <option value={14}>14</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={0}>All</option>
+              </select>
+            </label>
+          }
+        >
           <div className="h-[380px] rounded border border-[#242a35] bg-[#0b0d10]">
-            {agents.length === 0 ? (
+            {agentsQ.isLoading ? (
+              <div className="flex h-full items-center justify-center">
+                <EmptyState message="Loading live agent topology..." />
+              </div>
+            ) : agentsQ.isError ? (
+              <div className="flex h-full items-center justify-center">
+                <EmptyState message="Failed to load agents from backend API." />
+              </div>
+            ) : agents.length === 0 ? (
               <div className="flex h-full items-center justify-center">
                 <EmptyState message="No registered agents yet." />
               </div>
@@ -171,9 +249,9 @@ export function NetworkOverview() {
               </ReactFlow>
             )}
           </div>
-          {agents.length > 14 && (
+          {graphLimit > 0 && agents.length > graphLimit && (
             <p className="mt-2 text-[11px] text-[#6b7280]">
-              Showing first 14 of {agents.length} registered agents in graph view.
+              Showing first {graphLimit} of {agents.length} registered agents in graph view.
             </p>
           )}
         </Panel>

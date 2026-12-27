@@ -3,10 +3,20 @@ import { KeyRound, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function AuthModal() {
-  const { authModalOpen, setAuthModalOpen, apiKey, setApiKey, clearApiKey } = useAuth();
+  const {
+    authModalOpen,
+    setAuthModalOpen,
+    apiKey,
+    authState,
+    authError,
+    validateAndSetApiKey,
+    clearApiKey,
+  } = useAuth();
   const [draft, setDraft] = useState(apiKey);
 
   if (!authModalOpen) return null;
+
+  const isValidating = authState === "validating";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
@@ -31,17 +41,21 @@ export function AuthModal() {
           </button>
         </div>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            setApiKey(draft);
-            setAuthModalOpen(false);
+            const ok = await validateAndSetApiKey(draft);
+            if (ok) {
+              setDraft("");
+              setAuthModalOpen(false);
+            }
           }}
           className="space-y-4 p-4"
         >
           <p className="text-xs leading-relaxed text-[#9ca3af]">
             Paste an operator-provisioned <code className="font-mono text-[#e5e7eb]">X-Owner-API-Key</code>{" "}
             (generated via <code className="font-mono text-[#e5e7eb]">phase2_cli provision-owner</code>).
-            Stored strictly in React memory for this browser tab.
+            Keys are validated server-side via <code className="font-mono text-[#e5e7eb]">/api/v1/auth/me</code>{" "}
+            and kept strictly in React memory.
           </p>
           <div>
             <label htmlFor="owner-key-input" className="block text-[11px] font-medium text-[#9ca3af]">
@@ -51,12 +65,18 @@ export function AuthModal() {
               id="owner-key-input"
               type="password"
               autoComplete="off"
+              disabled={isValidating}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="amk_..."
-              className="mt-1.5 w-full rounded-md border border-[#242a35] bg-[#0b0d10] px-3 py-2 font-mono text-xs text-[#f3f4f6] outline-none focus:border-[#3b82f6]"
+              className="mt-1.5 w-full rounded-md border border-[#242a35] bg-[#0b0d10] px-3 py-2 font-mono text-xs text-[#f3f4f6] outline-none focus:border-[#3b82f6] disabled:opacity-60"
             />
           </div>
+          {authError && (
+            <div className="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#f87171]">
+              {authError}
+            </div>
+          )}
           <div className="flex items-center justify-between pt-1">
             {apiKey ? (
               <button
@@ -83,9 +103,10 @@ export function AuthModal() {
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-[#3b82f6] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2563eb] cursor-pointer"
+                disabled={isValidating}
+                className="rounded-md bg-[#3b82f6] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2563eb] disabled:opacity-60 cursor-pointer"
               >
-                Save in Memory
+                {isValidating ? "Validating..." : "Validate & Connect"}
               </button>
             </div>
           </div>

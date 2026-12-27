@@ -105,3 +105,24 @@ def test_async_demo_endpoint_uses_reusable_capabilities_and_no_server_keys(
     # Passed strictly via env var
     called_env = mock_popen.call_args[1]["env"]
     assert called_env["AGENTMESH_WORKER_OWNER_KEY"] == raw
+
+
+def test_health_reports_runtime_modes_and_auth_me_validates_key(
+    client: TestClient, test_db_session: Session
+) -> None:
+    health = client.get("/api/v1/health").json()
+    assert health["execution_mode"] in {"deterministic_offline", "llm_configured"}
+    assert health["matcher_backend"] in {"lexical_cosine_fallback", "sentence_transformers"}
+
+    # Missing/invalid key rejected
+    assert client.get("/api/v1/auth/me").status_code == 401
+    assert client.get("/api/v1/auth/me", headers={"X-Owner-API-Key": "amk_bad_key_00000"}).status_code == 401
+
+    owner, raw = provision_owner(test_db_session, name="me-check-owner")
+    me_resp = client.get("/api/v1/auth/me", headers={"X-Owner-API-Key": raw})
+    assert me_resp.status_code == 200
+    assert me_resp.json() == {
+        "authenticated": True,
+        "owner_id": owner.id,
+        "name": "me-check-owner",
+    }
