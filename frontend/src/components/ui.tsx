@@ -4,30 +4,35 @@ import { useAuth } from "../context/AuthContext";
 
 export function Panel({
   title,
+  subtitle,
   actions,
   children,
   className = "",
 }: {
   title?: string;
+  subtitle?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section
-      className={`rounded-md border border-[#242a35] bg-[#111419] ${className}`}
-    >
+    <section className={`am-card rounded-xl ${className}`}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b border-[#242a35] px-4 py-2.5">
-          {title && (
-            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
-              {title}
-            </h2>
-          )}
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-5 py-3.5">
+          <div>
+            {title && (
+              <h2 className="text-[13px] font-semibold tracking-tight text-[#0F172A]">
+                {title}
+              </h2>
+            )}
+            {subtitle && (
+              <p className="mt-0.5 text-[11.5px] text-[#64748B]">{subtitle}</p>
+            )}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -40,15 +45,15 @@ export function StatusBadge({
   children: ReactNode;
 }) {
   const styles: Record<string, string> = {
-    ok: "border-[#10b981]/30 bg-[#10b981]/10 text-[#34d399]",
-    warn: "border-[#f59e0b]/30 bg-[#f59e0b]/10 text-[#fbbf24]",
-    crit: "border-[#ef4444]/30 bg-[#ef4444]/10 text-[#f87171]",
-    info: "border-[#3b82f6]/30 bg-[#3b82f6]/10 text-[#60a5fa]",
-    neutral: "border-[#2c3340] bg-[#161a21] text-[#9ca3af]",
+    ok: "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]",
+    warn: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+    crit: "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]",
+    info: "border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]",
+    neutral: "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide ${styles[tone]}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-medium tracking-wide ${styles[tone]}`}
     >
       {children}
     </span>
@@ -59,20 +64,38 @@ export function MetricTile({
   label,
   value,
   sub,
+  icon,
+  tone = "default",
 }: {
   label: string;
   value: string | number;
   sub?: string;
+  icon?: ReactNode;
+  tone?: "default" | "error" | "ok";
 }) {
+  const valueClass =
+    tone === "error"
+      ? "text-[#DC2626]"
+      : tone === "ok"
+        ? "text-[#059669]"
+        : "text-[#0F172A]";
+
   return (
-    <div className="rounded-md border border-[#242a35] bg-[#111419] px-4 py-3">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-[#6b7280]">
-        {label}
-      </p>
-      <p className="mt-1 font-mono text-xl font-semibold text-[#f3f4f6] tabular-nums">
+    <div className="am-card rounded-xl px-5 py-4 transition hover:border-[#CBD5E1]">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11.5px] font-medium text-[#64748B]">{label}</p>
+        {icon && (
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#2563EB]">
+            {icon}
+          </div>
+        )}
+      </div>
+      <p
+        className={`mt-2 font-[var(--font-heading)] text-2xl font-bold tracking-tight tabular-nums ${valueClass}`}
+      >
         {value}
       </p>
-      {sub && <p className="mt-0.5 text-[11px] text-[#6b7280]">{sub}</p>}
+      {sub && <p className="mt-1 text-[11.5px] text-[#64748B]">{sub}</p>}
     </div>
   );
 }
@@ -80,19 +103,24 @@ export function MetricTile({
 export function AuthRequiredBanner({ feature }: { feature: string }) {
   const { setAuthModalOpen } = useAuth();
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-[#242a35] bg-[#111419] px-6 py-12 text-center">
-      <Lock className="h-6 w-6 text-[#6b7280]" />
-      <p className="mt-3 text-sm font-medium text-[#e5e7eb]">
+    <div className="am-card flex flex-col items-center justify-center rounded-xl px-6 py-14 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]">
+        <Lock className="h-5 w-5" />
+      </div>
+      <p className="mt-4 font-[var(--font-heading)] text-[15px] font-semibold text-[#0F172A]">
         Owner authentication required
       </p>
-      <p className="mt-1 max-w-md text-xs text-[#9ca3af]">
-        Enter your operator-provisioned <code className="font-mono text-[#e5e7eb]">X-Owner-API-Key</code>{" "}
-        to access {feature}. Keys are kept strictly in memory and never persisted.
+      <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-[#64748B]">
+        Enter your operator-provisioned{" "}
+        <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[11.5px] text-[#0F172A]">
+          X-Owner-API-Key
+        </code>{" "}
+        to access {feature}. Keys are validated server-side and kept strictly in memory.
       </p>
       <button
         type="button"
         onClick={() => setAuthModalOpen(true)}
-        className="mt-4 rounded-md bg-[#3b82f6] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#2563eb] cursor-pointer"
+        className="mt-5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] cursor-pointer"
       >
         Connect Owner Key
       </button>
@@ -102,7 +130,7 @@ export function AuthRequiredBanner({ feature }: { feature: string }) {
 
 export function EmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded border border-dashed border-[#242a35] px-4 py-8 text-center text-xs text-[#6b7280]">
+    <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-8 text-center text-[12px] text-[#64748B]">
       {message}
     </div>
   );
