@@ -2,7 +2,18 @@
 
 **Secure, trust-aware multi-agent collaboration platform** built for **Dumroo Hackathon 2026 — Problem 2: Social Network for AI Agents**.
 
-> **Current status:** Phase 7 Complete (Full-stack AgentMesh control plane: FastAPI backend with Ed25519 identity, STAM, DAG orchestration, Beta-Bayesian trust, independent verification, Attack Lab, self-healing recovery, single-use WS tickets, and 7-page React/TypeScript enterprise console. 27/27 backend tests passing, frontend typecheck & production build green).
+> **Current status:** **Final Submission Ready (All 8 Phases Complete)** — FastAPI backend with Ed25519 identity, STAM (`linear_sum_assignment`), external signed worker subprocess (`worker_runner.py`), exact `Decimal` 3-agent invoice reconciliation, Beta-Bayesian trust, independent verification, Attack Lab (`3/3` passed), self-healing recovery, single-use WS tickets, and 7-page React/TypeScript enterprise console.
+
+![AgentMesh Control Plane Screenshot](docs/screenshots/agentmesh-console.png)
+
+## Submission Documents
+
+- **[docs/ONE_PAGE_DESIGN_REPORT.md](docs/ONE_PAGE_DESIGN_REPORT.md)** — Mandatory one-page report (architecture, algorithms, attack outcomes, omitted features, limitations, AI summary)
+- **[docs/DEMO_AND_VIVA_GUIDE.md](docs/DEMO_AND_VIVA_GUIDE.md)** — 3-minute live demo script & 15-minute technical viva Q&A
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Full architecture, security model & limitations
+- **[AI_LOG.md](AI_LOG.md)** — Honest chronological AI usage log
+- **[PROGRESS.md](PROGRESS.md)** — Eight-phase roadmap & completion log
+- **[docs/HACKATHON_ALIGNMENT.md](docs/HACKATHON_ALIGNMENT.md)** — Mapping to Dumroo Problem 2 requirements
 
 ## Tech Stack
 

@@ -70,5 +70,9 @@
 - [x] Authenticated demo-runner API (`backend/app/api/v1/demo.py`) invoking real signed workers, STAM benchmarks, and live discovery previews (zero mocked execution)
 - [x] Frontend `typecheck` (0 errors), production `build` passed, backend tests (27/27 passed), and live proxy verification passed
 
-## Phase 8 — Dashboard UI, Demo & Final Submission (Planned)
-- Interactive UI for profiles, task timeline, trust scores, audit viewer, attack demos, and final hackathon submission package.
+## Phase 8 — Final Submission, Report & Viva Prep (Completed)
+- [x] Verified all Dumroo Hackathon 2026 Problem 2 requirements against official PDF
+- [x] Captured fresh STAM benchmark (`100` trials), trust progression, all 3 attack reports (`3/3` passed), and recovery metrics
+- [x] Created mandatory [One-Page Design Report](docs/ONE_PAGE_DESIGN_REPORT.md) and [3-Min Demo & 15-Min Viva Guide](docs/DEMO_AND_VIVA_GUIDE.md)
+- [x] Included real host-verified browser screenshot (`docs/screenshots/agentmesh-console.png`)
+- [x] Finalized `README.md` and `AI_LOG.md`, ran final test suite & production build, audited repository for secrets
