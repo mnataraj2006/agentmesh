@@ -190,6 +190,93 @@ export interface AuditEvent {
   created_at: string;
 }
 
+export interface StamScoreBreakdown {
+  capability_score: number;
+  trust_score: number;
+  trust_source: string;
+  trust_ci_low: number | null;
+  trust_ci_high: number | null;
+  trust_confidence: number | null;
+  availability_score: number;
+  workload_score: number;
+  suitability_score: number;
+  weights_used: Record<string, number>;
+}
+
+export interface StamCandidateMatch {
+  agent_id: string;
+  agent_name: string;
+  agent_role: string;
+  capabilities: string[];
+  permissions: string[];
+  is_available: boolean;
+  current_workload: number;
+  score: StamScoreBreakdown;
+  selection_reason: string;
+}
+
+export interface StamExclusionRecord {
+  agent_id: string;
+  agent_name: string;
+  role_name: string;
+  reason: string;
+  details: string;
+}
+
+export interface StamRoleDiscoveryResult {
+  role_name: string;
+  required_capabilities: string[];
+  required_permissions: string[];
+  eligible_count: number;
+  candidates: StamCandidateMatch[];
+  exclusions: StamExclusionRecord[];
+}
+
+export interface StamDiscoveryResponse {
+  task_ref: string;
+  title: string;
+  requester_agent_id: string;
+  matcher_backend: string;
+  matcher_model: string;
+  matcher_note: string;
+  trust_policy: string;
+  weights_used: Record<string, number>;
+  roles: StamRoleDiscoveryResult[];
+}
+
+export interface StamRoleAssignment {
+  role_name: string;
+  agent_id: string;
+  agent_name: string;
+  agent_role: string;
+  score: StamScoreBreakdown;
+  selection_reason: string;
+}
+
+export interface StamTeamAssignmentResponse {
+  task_ref: string;
+  title: string;
+  requester_agent_id: string;
+  algorithm: "hungarian" | "greedy";
+  feasible: boolean;
+  total_suitability_score: number;
+  mean_suitability_score: number;
+  assignments: StamRoleAssignment[];
+  unfilled_roles: string[];
+  exclusions: StamExclusionRecord[];
+  reason: string;
+  matcher_backend: string;
+  matcher_model: string;
+  matcher_note: string;
+  trust_policy: string;
+  weights_used: Record<string, number>;
+}
+
+export interface StamPreviewResponse {
+  discovery: StamDiscoveryResponse;
+  assignment: StamTeamAssignmentResponse;
+}
+
 export interface StamBenchmarkResult {
   config: {
     trials: number;
@@ -348,7 +435,7 @@ export const api = {
     ),
 
   runStamPreview: (payload: Record<string, unknown>, key: string) =>
-    request<{ discovery: Record<string, unknown>; assignment: Record<string, unknown> }>(
+    request<StamPreviewResponse>(
       "/api/v1/demo/stam-preview",
       { method: "POST", body: JSON.stringify(payload) },
       key
