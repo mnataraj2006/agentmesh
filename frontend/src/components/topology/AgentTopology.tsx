@@ -249,7 +249,7 @@ export function AgentTopology({
     // Registry View: Owner cluster -> Agent ownership edges (NEVER animated as communication!)
     const ownerGroups = new Map<string, AgentProfile[]>();
     for (const ag of visibleAgents) {
-      const key = ag.owner_id ?? ag.owner;
+      const key = ag.owner || ag.owner_id || "unknown";
       const list = ownerGroups.get(key) ?? [];
       list.push(ag);
       ownerGroups.set(key, list);

@@ -43,9 +43,18 @@ def create_agent(
 @router.get("", response_model=list[AgentProfileResponse])
 def get_all_agents(
     active_only: bool = Query(default=False),
+    include_synthetic: bool = Query(default=False),
     db: Session = Depends(get_db),
 ) -> list[AgentProfileResponse]:
-    return [to_agent_response(a) for a in list_agents(db, active_only=active_only)]
+    """List registered agents (synthetic lab/attack accounts excluded by default)."""
+    return [
+        to_agent_response(a)
+        for a in list_agents(
+            db,
+            active_only=active_only,
+            include_synthetic=include_synthetic,
+        )
+    ]
 
 
 @router.get("/{agent_id}", response_model=AgentProfileResponse)

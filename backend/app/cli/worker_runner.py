@@ -32,7 +32,10 @@ from app.modules.orchestration.invoice_domain import (
 )
 
 DEFAULT_API_URL = "http://127.0.0.1:8000"
-KEYS_DIR = Path(__file__).resolve().parents[3] / ".agent_keys"
+KEYS_DIR = Path(
+    os.environ.get("AGENTMESH_KEYS_DIR")
+    or (Path(__file__).resolve().parents[3] / ".agent_keys")
+)
 MANIFEST_PATH = KEYS_DIR / "reusable_registry.json"
 
 # Reusable multi-candidate pool: 2 eligible workers per role + 1 coordinator.

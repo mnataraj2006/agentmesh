@@ -37,6 +37,7 @@ export function AgentRegistry() {
   const qc = useQueryClient();
 
   const [search, setSearch] = useState("");
+  const [scope, setScope] = useState<"mine" | "all">("mine");
   const [roleFilter, setRoleFilter] = useState("all");
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -100,13 +101,19 @@ export function AgentRegistry() {
   );
 
   const uniqueOwners = useMemo(
-    () => Array.from(new Set(agents.map((a) => a.owner_id ?? a.owner))).sort(),
+    () =>
+      Array.from(
+        new Map(agents.map((a) => [a.owner_id ?? a.owner, a.owner])).entries()
+      ).sort((a, b) => a[1].localeCompare(b[1])),
     [agents]
   );
+
+  const effectiveScope: "mine" | "all" = isAuthenticated ? scope : "all";
 
   const processed = useMemo(() => {
     const q = search.trim().toLowerCase();
     const filtered = agents.filter((a) => {
+      if (effectiveScope === "mine" && ownerId && a.owner_id !== ownerId) return false;
       if (roleFilter !== "all" && a.role !== roleFilter) return false;
       const oKey = a.owner_id ?? a.owner;
       if (ownerFilter !== "all" && oKey !== ownerFilter) return false;
@@ -118,6 +125,7 @@ export function AgentRegistry() {
         a.name.toLowerCase().includes(q) ||
         a.id.toLowerCase().includes(q) ||
         a.role.toLowerCase().includes(q) ||
+        a.owner.toLowerCase().includes(q) ||
         oKey.toLowerCase().includes(q) ||
         a.capabilities.some((c) => c.toLowerCase().includes(q))
       );
@@ -133,7 +141,7 @@ export function AgentRegistry() {
     });
 
     return filtered;
-  }, [agents, search, roleFilter, ownerFilter, statusFilter, sortKey, sortDir]);
+  }, [agents, effectiveScope, ownerId, search, roleFilter, ownerFilter, statusFilter, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(processed.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -231,7 +239,41 @@ export function AgentRegistry() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col border border-[#E5E7EB] bg-white">
           {/* Flat Toolbar */}
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#E5E7EB] px-4 py-2.5">
-            <div className="relative flex-1 min-w-[200px] max-w-xs">
+            {isAuthenticated && (
+              <div className="inline-flex rounded-[4px] border border-[#D1D5DB] bg-[#F8F9FB] p-0.5 text-[11.5px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScope("mine");
+                    setOwnerFilter("all");
+                    setPage(1);
+                  }}
+                  className={`rounded-[3px] px-2.5 py-1 font-medium transition cursor-pointer ${
+                    effectiveScope === "mine"
+                      ? "bg-white text-[#0B1220] shadow-xs"
+                      : "text-[#6B7280] hover:text-[#0B1220]"
+                  }`}
+                >
+                  My Agents
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScope("all");
+                    setPage(1);
+                  }}
+                  className={`rounded-[3px] px-2.5 py-1 font-medium transition cursor-pointer ${
+                    effectiveScope === "all"
+                      ? "bg-white text-[#0B1220] shadow-xs"
+                      : "text-[#6B7280] hover:text-[#0B1220]"
+                  }`}
+                >
+                  All Network Agents
+                </button>
+              </div>
+            )}
+
+            <div className="relative flex-1 min-w-[180px] max-w-xs">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
               <input
                 type="search"
@@ -267,14 +309,15 @@ export function AgentRegistry() {
               value={ownerFilter}
               onChange={(e) => {
                 setOwnerFilter(e.target.value);
+                setScope("all");
                 setPage(1);
               }}
-              className="max-w-[180px] rounded-[4px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#374151] outline-none focus:border-[#1D4ED8]"
+              className="max-w-[180px] rounded-[4px] border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-[12px] text-[#374151] outline-none focus:border-[#1D4ED8]"
             >
               <option value="all">All owners</option>
-              {uniqueOwners.map((o) => (
-                <option key={o} value={o}>
-                  {o}
+              {uniqueOwners.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
@@ -629,8 +672,13 @@ export function AgentRegistry() {
                 <dt className="text-[#6B7280]">Role</dt>
                 <dd className="text-right font-medium text-[#0B1220]">{selectedAgent.role}</dd>
                 <dt className="text-[#6B7280]">Owner</dt>
-                <dd className="truncate text-right font-mono text-[10.5px] text-[#374151]">
-                  {selectedAgent.owner_id ?? selectedAgent.owner}
+                <dd className="text-right">
+                  <div className="font-medium text-[#0B1220]">{selectedAgent.owner}</div>
+                  {selectedAgent.owner_id && (
+                    <div className="font-mono text-[9.5px] text-[#9CA3AF]">
+                      {selectedAgent.owner_id}
+                    </div>
+                  )}
                 </dd>
                 <dt className="text-[#6B7280]">Status</dt>
                 <dd className="text-right text-[#0B1220]">

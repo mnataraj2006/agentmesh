@@ -23,6 +23,8 @@ build/
 *.crt
 *.secret
 .agent_keys/
+.agent_keys_demo/
+.agent_keys_historical_backup/
 
 # SQLite databases
 *.db

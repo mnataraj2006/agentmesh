@@ -142,12 +142,25 @@ def register_agent(
     return agent
 
 
-def list_agents(db: Session, *, active_only: bool = False) -> list[AgentProfile]:
+SYNTHETIC_NAME_PREFIXES: tuple[str, ...] = ("lab-",)
+
+
+def list_agents(
+    db: Session,
+    *,
+    active_only: bool = False,
+    include_synthetic: bool = True,
+) -> list[AgentProfile]:
     stmt = select(AgentProfile)
     if active_only:
         stmt = stmt.where(AgentProfile.is_active.is_(True))
     stmt = stmt.order_by(AgentProfile.created_at.asc())
-    return list(db.scalars(stmt).all())
+    agents = list(db.scalars(stmt).all())
+    if not include_synthetic:
+        agents = [
+            a for a in agents if not a.name.startswith(SYNTHETIC_NAME_PREFIXES)
+        ]
+    return agents
 
 
 def update_agent(
